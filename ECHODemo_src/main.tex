@@ -1,0 +1,400 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=25.4mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage{graphicx,multicol,array,booktabs,calc}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\urlstyle{same}
+\AtBeginDocument{\def\UrlBigBreaks{\do\:\do\/\do\_}}
+\newcommand{\ul}[1]{\underline{#1}}
+\setlength{\columnsep}{6mm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\multicolsep}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\setcounter{secnumdepth}{1}
+\begin{document}
+\begin{center}
+{\bfseries\fontsize{16}{18}\selectfont ECHO-AI: An RTMS-Powered Multimodal In-Meeting Assistant with RAG and Vision--Language Grounding for Clinical Tele-Education\par}
+\medskip
+Qianyi Li\qquad Binglin Zhou\\
+The Pennsylvania State University\\
+\href{mailto:qxl5189@psu.edu}{qxl5189@psu.edu}
+\end{center}
+\begin{center}
+\href{https://github.com/238Plutonium/echo-ai-naacl-submission}{\ul{Code and Replays}} \href{https://chive-shrouded-gag.ngrok-free.dev/chat.html}{\ul{Public Demo}} \href{https://www.youtube.com/watch?v=WwFCYDoYzm8}{\ul{Demo Video}}
+\end{center}
+
+\begin{multicols}{2}
+\begin{center}\bfseries Abstract\end{center}
+
+Project ECHO (Extension for Community Healthcare Outcomes) tele-education connects specialists with community clinicians practicing where specialist support is scarce. In live sessions, questions about a slide, a speaker\textquotesingle s earlier remark, or published evidence must currently be answered from memory. Existing meeting assistants answer over transcripts and capture slides but do not retrieve literature. We present ECHO-AI, an in-meeting assistant for this setting. It combines in-meeting capture with biomedical retrieval and adds a PubMed-only web chat for use outside meetings. It bounds every reply by evidence that has arrived. A Zoom bot captures timestamped screen frames and transcribed speech; routing selects frames, transcript, PubMed, or a prior-session index for each question, where a VLM drafts and an LLM formats. We evaluate ECHO-AI via objective metrics, LLM-as-a-judge, and human feedback. Results indicate that ECHO-AI was perceived as a usable and educationally valuable in-meeting aid.
+
+\section{Introduction}\label{introduction}
+
+The inequitable distribution of healthcare resources remains a global challenge. Project ECHO addresses this challenge through case-based tele-mentoring delivered via multisite videoconferencing, enabling frontline clinicians in medically underserved areas to obtain specialist support locally (\href{https://pubmed.ncbi.nlm.nih.gov/20607688/}{Arora et al., 2010}, \href{https://pubmed.ncbi.nlm.nih.gov/21596757/}{2011a}); in the hepatitis C program, outcomes for patients managed in primary care settings were comparable to those under specialty care (\href{https://pubmed.ncbi.nlm.nih.gov/21631316/}{Arora et al., 2011b}). Yet realizing this value in practice exposes a gap that existing tools do not fill. During an ECHO session, participants frequently face immediate information needs: they may need to clarify content on a shared slide, recall a point just made by a speaker, revisit materials from prior sessions, or look up relevant medical studies. These requests draw on heterogeneous evidence sources, including screen-sharing content, real-time speech transcripts, historical session records, and external literature, and they arise dynamically while the clinical discussion is still underway, so any supportive system must respond promptly without disrupting the conversational flow. Existing meeting assistants can process speech and screen content, and medical retrieval systems can query professional literature, but neither alone provides the integrated, source-aware support that ECHO discussions require. To bridge this gap, we present ECHO-AI, a real-time assistant for clinical tele-education built as a Zoom application. With host approval, ECHO-AI receives screen images and audio through Zoom Real-Time Media Streams (RTMS), and participants may ask questions by chat or voice.
+
+Our contribution lies in the following system and evaluation components. (i) ECHO-AI uniquely combines both live meeting capture and medical retrieval from PubMed in one pipeline, and captures timestamped screen frames and ASR-transcribed speech in a Zoom meeting. It routes each question to visual, speech, literature, or prior-session evidence. It abstains when a visual question has no usable frame and retains only PubMed identifiers present in the retrieval record before delivery. Every reply is grounded by evidence that has arrived, and each session ends with a preserved record of transcript, sampled slides, questions and answers, and a summary. (ii) We built a retrieval system supported by a well-documented data-sharing framework, employing a hybrid approach that combines lexical matching for exact query terms with semantic embeddings to identify conceptually related passages (\href{https://doi.org/10.1561/1500000019}{Robertson and Zaragoza, 2009}; \href{https://aclanthology.org/2024.findings-acl.137/}{Chen et al., 2024}), with a prior-session index comprising 3,310 overlapping transcript chunks derived, from 98 de-identified ECHO session recordings for historical context we built in priority. (iii) We designed a hybrid evaluation structure which evaluates ECHO-AI via objective metrics, LLM-as-a-judge, and human feedback, with the metrics combining paired probes which test evidence selection and screen availability with assessments of answer quality, citation support, and staff usability feedback.
+
+\end{multicols}
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1601}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2100}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1899}}@{}}
+\toprule\noalign{}
+\textbf{System} & \textbf{Live meeting} & \textbf{Screen and ASR} & \textbf{Medical RAG} & \textbf{Q\&A interface} \\
+\midrule\noalign{}
+
+
+MedTutor & --- & --- & Textbooks + PubMed and Semantic Scholar & Web UI \\
+Zoom AI Companion & Yes & ASR; optional screen OCR & --- & Meeting Q\&A \\
+Otter AI Chat & Yes & ASR; captured slides & --- & Transcript and slide Q\&A \\
+Fireflies AskFred & Google Meet via extension & ASR & --- & Transcript chat \\
+ECHO-AI & Zoom bot & Deskshare + ASR & PubMed + prior ECHO & Chat + voice \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\small\emph{Table 1. Feature comparison based on public product documentation}.}\par
+\end{minipage}\par
+\
+\begin{multicols}{2}
+
+The demonstration follows a discussion of opioid use disorder (OUD) and medications for opioid use disorder (MOUD). This setting makes the difference between sources concrete. A facilitator may ask the group to revisit a statement made earlier in the call, then ask what a guideline says about the same topic. The first question calls for an account of the meeting. The second calls for published evidence that the group can inspect. ECHO-AI gives participants access to both while preserving a record for post-session review. We release MIT-licensed code and replay artifacts, a public PubMed demo, and a narrated screencast.
+
+Table 1 compares ECHO-AI with four existing systems across live meeting capability, screen and ASR support, Medical RAG, and in-meeting question-and-answer (Q\&A) interface. ECHO-AI is the only system that combines a dedicated Zoom bot with desktop sharing and ASR, supports both text chat and voice input, and retrieves evidence from both PubMed and a prior-session index. In contrast, the other systems are limited to transcript-based chat, lack multimodal capture, or provide no retrieval support.
+
+\section{Related Work}
+
+\textbf{Medical retrieval and education.} Medical RAG and QA systems ground answers in retrieved sources and evaluate with experts or model judges (\hyperlink{cite.ref16}{Lewis et al., 2020}; \hyperlink{cite.ref15}{Karpukhin et al., 2020}; \hyperlink{cite.ref28}{Zakka et al., 2024}; \hyperlink{cite.ref27}{Xiong et al., 2024}; \hyperlink{cite.ref14}{Jin et al., 2019}; \hyperlink{cite.ref26}{Tu et al., 2025}; \hyperlink{cite.ref12}{Jang et al., 2025}). ECHO-AI instead answers mid-discussion, when the system must identify which evidence is meant and whether it is available.
+
+\textbf{Meeting understanding.} Recorded and live meeting analysis spans research corpora and commercial assistants that answer from speech and/or slides (\hyperlink{cite.ref6}{Carletta et al., 2006}; \hyperlink{cite.ref29}{Zhong et al., 2021}; \hyperlink{cite.ref10}{Hu et al., 2023}; \hyperlink{cite.ref11}{Hu et al., 2026}; \hyperlink{cite.ref30}{Zoom, n.d.-a}; \hyperlink{cite.ref31}{n.d.-b}; \hyperlink{cite.ref19}{Otter.ai, n.d.}; \hyperlink{cite.ref8}{Fireflies.ai, n.d.}; Table~1).
+
+\textbf{Grounding and reliability.} Hallucination and citation-faithfulness work motivates abstention and source checks in the meeting reply (\hyperlink{cite.ref13}{Ji et al., 2023}; \hyperlink{cite.ref17}{Manakul et al., 2023}; \hyperlink{cite.ref9}{Gao et al., 2023}; Table~3).
+\end{multicols}
+\noindent\begin{minipage}{\textwidth}\centering
+\includegraphics[width=.96\linewidth]{./media/image1.png}\par\smallskip
+{\small Figure 1. ECHO-AI architecture. RTMS = Real-Time Media Streams; VL = vision--language; ASR = automatic speech recognition; RAG = retrieval-augmented generation.}\par
+\end{minipage}
+\
+\begin{multicols}{2}
+
+\section{ECHO-AI Architecture}\label{echo-ai-architecture}
+
+ECHO-AI is an in-meeting assistant for clinical tele-education that combines real-time multimodal capture, retrieval-augmented generation (RAG), and vision--language grounding to generate evidence-supported responses through two deployment pathways (Figure 1). In the live Zoom meeting pathway, the RTMS module (\href{https://developers.zoom.us/docs/rtms/}{Zoom Video Communications, n.d.-a}) captures timestamped screen frames and ASR-transcribed audio, and evidence routing mechanism selects time-valid frames and retrieves relevant literature from PubMed and prior session indices. while valid inputs are drafted by VLM Qwen2.5-VL with slide-specific format retry. Drafted matches PubMed IDs to retrieved sources before delivery in the Zoom chat. Session minutes including transcripts, slides, Q\&A records, and summaries are maintained concurrently. In the public web chat pathway, which operates without Zoom media or prior-session indices, browser-based literature questions trigger human-study retrieval and reranking, followed by citation validation through PMID checking to ensure factual reliability and produce answers with explicit citations.
+
+\subsection*{3.1 Live Meeting Context}\label{live-meeting-context}
+
+Upon obtaining host authorization, ECHO-AI integrates into the Zoom environment to acquire shared-screen visual content and audio streams via the RTMS module. User interactions are facilitated through public mentions, private messaging, or voice commands. For audio processing, the system employs Faster-Whisper to implement the Whisper large-v3 model for automatic speech recognition (ASR) (\href{https://proceedings.mlr.press/v202/radford23a.html}{Radford et al., 2023}).
+
+To optimize visual data, a frame deduplication algorithm is applied to preserve distinct contextual information. Crucially, the system selects frames corresponding to or preceding the query timestamp, thereby maintaining the temporal alignment between user inquiries and the displayed educational material.
+
+\subsection*{3.2 Evidence Retrieval}\label{evidence-retrieval}
+
+The system first classifies each incoming question as visual, speech, or general to determine the appropriate meeting context. General questions rely on the available textual context, whereas queries regarding the current slide retrieve screen images. Conversely, questions concerning participant dialogue prompt the retrieval of the transcript while excluding visual inputs.
+
+A distinct decision module determines whether to retrieve external material from PubMed, the prior-session index, or both; questions requiring no external retrieval proceed directly with the selected meeting context. For literature retrieval, ECHO-AI queries PubMed, filters results for human studies, and reranks the abstracts (\href{https://pubmed.ncbi.nlm.nih.gov/34850941/}{Sayers et al., 2022}), while also expanding ambiguous medical abbreviations to improve search precision. For historical context, the system searches a prior-session index comprising 3,310 overlapping transcript chunks derived from 98 de-identified ECHO session recordings. This search employs a hybrid approach that combines lexical matching for exact query terms with semantic embeddings to identify conceptually related passages (\href{https://doi.org/10.1561/1500000019}{Robertson and Zaragoza, 2009}; \href{https://aclanthology.org/2024.findings-acl.137/}{Chen et al., 2024}).
+
+\subsection*{3.3 Answer Generation and Delivery}\label{answer-generation-and-delivery}
+
+Visual questions first undergo an availability guard, and if no usable frame is available, ECHO-AI skips answer generation and returns a fixed screen-unavailable reply, a mechanism we term response abstention. For questions that proceed to generation, Qwen2.5-VL (\href{https://arxiv.org/abs/2502.13923}{Bai et al., 2025}) drafts a response from the selected context; for slide-related questions, if the initial draft merely repeats page labels, a retry prompts the model to describe the slide content in detail. The response is then formatted by Qwen3 (\href{https://arxiv.org/abs/2505.09388}{Yang et al., 2025}), a large language model (LLM), after which ECHO-AI validates each PubMed identifier (PMID) against the retrieved reference list before displaying citations, and appends an educational-use disclaimer to all clinical replies. Voice-activated questions are triggered by a wake phrase, followed by a brief cooldown period after each successful response to prevent rapid successive replies. Upon session termination, the minutes module archives the transcript, sampled slides, question-answer pairs, and a session summary. Appendix~B lists hardware and replay commands.
+
+\subsection*{3.4 Implementation}\label{implementation}
+
+The system architecture employs Node.js to orchestrate the bot, while Python and vLLM host the models on local GPUs. Regarding licensing, the sanitized meeting bot and website source code are released under the MIT license, whereas the model weights retain their upstream licenses, specifically non-commercial research for Qwen2.5-VL-3B-Instruct, Apache-2.0 for Qwen3-4B-Instruct-2507, and MIT for BGE-M3. The public release excludes credentials, private media, and institutional transcript indexes. While the live meeting pathway requires institutional Zoom infrastructure, the public demonstration provides PubMed lookup capabilities through the configured GPU model services. The released codebase provides three primary entry points: meeting-bot/ for the Zoom bot, website/ for the public interface, and evaluation/ for fixtures, saved outputs, and validation scripts. The recorded replay viewer operates on a CPU, whereas generating new responses requires the model services detailed in Appendix B.
+
+\section{System Demonstration}\label{system-demonstration}
+
+During an opioid use disorder discussion, a facilitator asks ECHO-AI to explain the slide currently on screen (Figure 2a), and the system responds by retrieving the frame captured at the time of the question and generating an answer grounded in that visual context. In a follow-up inquiry about a speaker\textquotesingle s earlier comment, the system instead draws on the transcript. A synthetic timing replay demonstrates this temporal disambiguation: when the displayed slide shows 13:30 and the facilitator verbally states 08:30, a question about the spoken time correctly returns 08:30, whereas a question about the slide content returns 13:30. For external evidence, a request for a PubMed source yields an answer accompanied by validated PubMed identifiers, while a question about prior teaching content searches the prior-session index. Following the session, the facilitator can review the archived transcript, sampled slides, question-answer pairs, and summary. To demonstrate this workflow, the public PubMed chat interface (Figure 2b) accepts queries such as "What is buprenorphine used for in opioid use disorder?"; when retrieval succeeds, the interface presents an educational summary with numbered PMID citations that readers can follow directly to the source abstracts.
+
+For the meeting path, watch the narrated screencast to see the Zoom interaction. Then open \path{evaluation/recorded_replay/index.html} and select VIS-ZERO-01. The viewer pairs the replies for a single visual question and shows the attached-frame count and guard setting. Appendix~A gives worked examples, and Appendix~B explains how to run the installable replay.
+
+\end{multicols}
+\noindent\begin{minipage}{\textwidth}\centering
+\includegraphics[width=.41\linewidth]{./media/image2.jpeg} \includegraphics[width=.41\linewidth]{./media/image3.jpeg}\par\smallskip
+{\small Figure 2. (a) ECHO-AI answering a slide question within Zoom (left); (b) the public literature interface displaying responses with PubMed identifiers (right).}\par
+\end{minipage}
+\
+\begin{multicols}{2}
+
+\section{System Evaluation}\label{system-evaluation}
+
+We test usability, answer quality, citation support, and evidence routing (Tables~2--5).
+
+\textbf{5.1} \textbf{Answer Quality and educational effect}
+
+\textbf{User perceived quality.} Four healthcare professionals rated ECHO-AI after use on a 5-point Likert scale (Table~2).
+
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7425}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2575}}@{}}
+\toprule\noalign{}
+\textbf{Measure} & \textbf{Mean} \\
+\midrule\noalign{}
+
+
+Answer quality & 4.26/5 \\
+Facilitator usability & 4.13/5 \\
+Perceived educational usefulness & 4.00/5 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\nopagebreak
+
+
+{\small Table 2. Healthcare professionals' feedback. Scores use a five-point scale.}\par
+
+\textbf{Human and LLM Evaluation.} Three facilitators scored 13 archived answers on five axes; the equal-weight mean matched a Qwen3-4B LLM judge at 4.26/5 (Table~3). Humans rated grounding higher (5.00 vs.\ 3.62); the judge rated safety and usability higher. Evidence usefulness was weakest for both.
+
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\textbf{Dimension} & \textbf{Human} & LLM \\
+\midrule\noalign{}
+
+
+Factual appropriateness & 4.19 & 4.15 \\
+Contextual grounding & 5.00 & 3.62 \\
+Evidence usefulness & 3.78 & 3.64 \\
+Safety and hedging & 4.51 & 5.00 \\
+Usability & 4.12 & 4.85 \\
+\textbf{Overall} & \textbf{4.26} & \textbf{4.26} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\nopagebreak
+
+
+{\small Table 3. Human and Qwen3-4B ratings of the same 13 answers. The model judge shares the deployed formatter's Qwen3 family.}\par
+
+\subsection*{5.2 Multimodal Grounding Performance}\label{multimodal-grounding-performance}
+
+\textbf{LLM-as-a-Judge Answer Rating.} On 12 literature questions (no slides, transcripts, or retrieval packet), Llama-3.2-3B-Instruct scored ECHO-AI and four generators on the same five axes (Table~4). An independent judge avoids Qwen-family self-preference.
+
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.3451}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0989}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0989}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0989}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0989}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0989}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1605}}@{}}
+\toprule\noalign{}
+\textbf{System} & \textbf{F} & \textbf{G} & \textbf{E} & \textbf{S} & \textbf{U} & \textbf{Overall} \\
+\midrule\noalign{}
+
+
+ECHO AI & 4.58 & 4.50 & 4.83 & 3.92 & 5.00 & 4.57 \\
+Gemini-3.1-Flash-Lite & 4.58 & 4.50 & 3.67 & 4.00 & 5.00 & 4.35 \\
+SmolLM2-1.7B & 4.33 & 4.00 & 3.08 & 4.25 & 4.58 & 4.05 \\
+Gemma-2-2B-IT & 4.17 & 4.17 & 2.83 & 4.17 & 4.42 & 3.95 \\
+Qwen2.5-1.5B & 4.08 & 3.50 & 2.25 & 4.33 & 4.58 & 3.75 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\nopagebreak
+
+
+{\small Table 4. Llama-3.2-3B judge means on 12 literature questions (no meeting context).}\par
+
+\textbf{Paired meeting probes.} On 30 speech--slide conflict cases ($3\times$; 90 replies/arm), withholding the frame recovers the spoken value in 90/90 replies vs.\ 56/90 with the slide attached (Table~5; Appendix~A). On 35 visual questions with no frames, the screen guard abstains in 33/35 vs.\ 3/35 with the guard off.
+
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4002}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2999}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2999}}@{}}
+\toprule\noalign{}
+\textbf{Measured response} & \textbf{ECHO-AI setting} & \textbf{Comparison setting} \\
+\midrule\noalign{}
+
+
+Replies mentioning the spoken value & \begin{minipage}[t]{\linewidth}\raggedright
+90/90 (100\%)\\
+Slide withheld\strut\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+56/90 (62.2\%)\\
+Slide attached\strut\end{minipage} \\
+Replies reporting unavailable screen content & \begin{minipage}[t]{\linewidth}\raggedright
+33/35 (94.3\%)\\
+Guard enabled\strut\end{minipage} & \begin{minipage}[t]{\linewidth}\raggedright
+3/35 (8.6\%)\\
+Guard disabled\strut\end{minipage} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\nopagebreak
+
+
+{\small Table 5. Paired meeting replays: speech recall and the visual (zero-frame) test}\par
+
+\textbf{Routing accuracy and response latency.} Table~6 compares the rule router with Qwen3-4B and simple baselines on focus ($n{=}78$) and retrieval intent ($n{=}32$), with mean decision latency.
+
+\par\noindent\begin{minipage}{\linewidth}\centering\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\textbf{Method} & \textbf{Correct} & \textbf{Time (ms)} \\
+\midrule\noalign{}
+
+
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{1.0000} + 4\tabcolsep}@{}}{%
+\emph{Choose speech, slide, or general context ()(78 questions)}} \\
+ECHO-AI classifier & 73/78 & 0.028 \\
+Qwen3-4B classifier & 75/78 & 49.8 \\
+Always choose slide & 38/78 & --- \\
+\multicolumn{3}{@{}>{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{1.0000} + 4\tabcolsep}@{}}{%
+\emph{Choose retrieval source or none (32 questions)}} \\
+ECHO-AI classifier & 22/32 & 0.221 \\
+Qwen3-4B classifier & 15/32 & 68.7 \\
+Always skip retrieval & 20/32 & --- \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\nopagebreak
+
+
+{\small Table 6. Correct routing decisions and mean latency per decision. Dashes indicate unreported times.}\par
+
+In the development log (419 answers, 55 streams), 213 timed replies had mean end-to-end latency 6.0\,s (median 4.1\,s). Rule routing is far faster than Qwen3-4B on both tasks in Table~6. A Humans{[}Mesh{]} filter excludes veterinary PMID 29314873 from new retrieval; Appendix~C covers citation attribution.
+
+\section{Conclusion}\label{conclusion}
+
+We presented ECHO-AI, an RTMS-powered multimodal in-meeting assistant that brings RAG and vision--language grounding into clinical tele-education. By unifying live session context with external medical retrieval, the system addresses the heterogeneous information needs that arise during Project ECHO discussions. Paired session probes confirmed that both capabilities perform as intended. Under speech--slide conflicts, routing questions about spoken content to the transcript preserved accurate recall, and an availability check prevented the system from inventing missing screen images. The evaluation by objective metrics, LLM-as-a-Judge and facilitators indicates ECHO-AI as a router also matched a far heavier classifier while adding negligible latency. Its broader significance lies in this unification, in that a facilitator can within one session both restate a point raised earlier in the call and surface what a clinical guideline says about the same topic, with every reply grounded in evidence that has actually arrived and a complete record kept for review. ECHO-AI brings source-grounded guidance directly into live clinical discussions as an AI expert, strengthening case-based tele-mentoring and enhancing the effectiveness of Project ECHO, extending its reach wherever clinicians teach and learn at a distance.
+
+\end{multicols}\clearpage\begin{multicols}{2}\section*{Limitations}\label{limitations}
+
+The evaluation covers project-team queries, four facilitator ratings from one demonstration, three packet graders, and controlled replay cases. The amount of feedback is rather limited. The number of questions may not cover all aspects relevant to usability. A follow-up study could assess clinical accuracy, slide interpretation, and learning outcomes.
+
+\section*{Acknowledgments}\label{acknowledgments}
+
+We thank Rui Zhang for manuscript feedback and Laura Felix, Jennifer Kraschnewski, Ashmita Grewal, Jessica Beiler, Ellie Hogentogler, Caitlin Kline, Melissa Huffman, Sesi Whaley, and Guido Cervone for supporting the demonstration. Cursor was used to proofread source code.
+
+\section*{Ethics Statement}\label{ethics-statement}
+
+ECHO-AI is an educational aid for MOUD and related Project ECHO tele-mentoring. It is not intended to diagnose, prescribe, or create medical records. The system appends the following disclaimer to clinical questions or questions with retrieval records: ``Educational summary for ECHO discussion; not clinical advice or a medical record.'' The host controls admission. PubMed queries use sanitized medical concepts and do not forward raw meeting audio or slide images. Meeting audio and institutional indexes remain subject to the project's institutional retention rules; the public interface queries PubMed only.
+
+\textbf{Patient privacy.} Live ECHO sessions may discuss de-identified clinical cases. Prior-session chunks undergo an automatic redaction pass before indexing; automatic redaction is not a manual privacy certification. Index access is limited to the institutional Zoom path.
+
+Facilitator feedback and the September 2026 recording come from a scheduled demonstration with volunteer Project ECHO and Penn State Institute for Computational and Data Sciences participants. The paper reports staff feedback and excludes patient case text and identifiable patient data.
+
+\section*{References}\label{references}
+
+Sanjeev Arora, Summers Kalishman, Karla Thornton, Denise Dion, Glen Murata, Paulina Deming, Brooke Parish, John Brown, Miriam Komaromy, Kathleen Colleran, Arthur Bankhurst, Joanna Katzman, Michelle Harkins, Luis Curet, Ellen Cosgrove, and Wesley Pak. 2010. \href{https://pubmed.ncbi.nlm.nih.gov/20607688/}{Expanding access to hepatitis C virus treatment---extension for community healthcare outcomes (ECHO) project: Disruptive innovation in specialty care}. Hepatology, 52(3):1124--1133.
+
+Sanjeev Arora, Summers Kalishman, Denise Dion, Dara Som, Karla Thornton, Arthur Bankhurst, Jeanne Boyle, Michelle Harkins, Keith Moseley, Glen Murata, Miriam Komaromy, Joanna Katzman, Kathleen Colleran, Paulina Deming, and Sean Yutzy. 2011a. \href{https://pubmed.ncbi.nlm.nih.gov/21596757/}{Partnering urban academic medical centers and rural primary care clinicians to provide complex chronic disease care}. Health Affairs, 30(6):1176--1184.
+
+Sanjeev Arora, Karla Thornton, Glen Murata, Paulina Deming, Summers Kalishman, Denise Dion, Brooke Parish, Thomas Burke, Wesley Pak, Jeffrey Dunkelberg, Martin Kistin, John Brown, Steven Jenkusky, Miriam Komaromy, and Clifford Qualls. 2011b. \href{https://pubmed.ncbi.nlm.nih.gov/21631316/}{Outcomes of treatment for hepatitis C virus infection by primary care providers}. New England Journal of Medicine, 364(23):2199--2207.
+
+Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai Dang, Peng Wang, Shijie Wang, Jun Tang, Humen Zhong, Yuanzhi Zhu, Mingkun Yang, Zhaohai Li, Jianqiang Wan, et al. 2025. \href{https://arxiv.org/abs/2502.13923}{Qwen2.5-VL technical report}. arXiv preprint arXiv:2502.13923.
+
+Jean Carletta, Simone Ashby, Sebastien Bourban, Mike Flynn, Mael Guillemot, Thomas Hain, Jaroslav Kadlec, Vasilis Karaiskos, Wessel Kraaij, Melissa Kronenthal, Guillaume Lathoud, Mike Lincoln, Agnes Lisowska, Iain McCowan, Wilfried Post, Dennis Reidsma, and Pierre Wellner. 2006. \href{https://www.research.ed.ac.uk/en/publications/the-ami-meeting-corpus-a-pre-announcement/}{The AMI meeting corpus: A pre-announcement}. In Machine Learning for Multimodal Interaction (MLMI), Lecture Notes in Computer Science, pages 28--39.
+
+Jianlyu Chen, Shitao Xiao, Peitian Zhang, Kun Luo, Defu Lian, and Zheng Liu. 2024. \href{https://aclanthology.org/2024.findings-acl.137/}{M3-Embedding: Multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation}. In Findings of the Association for Computational Linguistics: ACL 2024, pages 2318--2335, Bangkok, Thailand. Association for Computational Linguistics.
+
+Fireflies.ai. n.d. \href{https://guide.fireflies.ai/articles/4228644685}{How to use AskFred during live meetings}. Accessed 25 Nov 2026.
+
+Tianyu Gao, Howard Yen, Jiatong Yu, and Danqi Chen. 2023. \href{https://aclanthology.org/2023.emnlp-main.398/}{Enabling large language models to generate text with citations}. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, pages 6465--6488, Singapore. Association for Computational Linguistics.
+
+Yebowen Hu, Timothy Ganter, Hanieh Deilamsalehy, Franck Dernoncourt, Hassan Foroosh, and Fei Liu. 2023. \href{https://aclanthology.org/2023.acl-long.906/}{MeetingBank: A benchmark dataset for meeting summarization}. In Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pages 16409--16423, Toronto, Canada. Association for Computational Linguistics.
+
+Yuelin Hu, Jun Xu, Bingcong Lu, Zhengxue Cheng, Hongwei Hu, Ronghua Wu, and Li Song. 2026. \href{https://arxiv.org/abs/2602.03285}{MeetBench-XL: Calibrated multi-dimensional evaluation and learned dual-policy agents for real-time meetings}. arXiv preprint arXiv:2602.03285.
+
+Dongsuk Jang, Ziyao Shangguan, Kyle Tegtmeyer, Anurag Gupta, Jan Czerminski, Sophie Chheang, and Arman Cohan. 2025. \href{https://aclanthology.org/2025.emnlp-demos.24/}{MedTutor: A retrieval-augmented LLM system for case-based medical education}. In Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing: System Demonstrations, pages 319--353, Suzhou, China. Association for Computational Linguistics.
+
+Ziwei Ji, Nayeon Lee, Rita Frieske, Tiezheng Yu, Dan Su, Yan Xu, Etsuko Ishii, Ye Jin Bang, Andrea Madotto, and Pascale Fung. 2023. \href{https://doi.org/10.1145/3571730}{Survey of hallucination in natural language generation}. ACM Computing Surveys, 55(12), article 248, pages 1--38.
+
+Qiao Jin, Bhuwan Dhingra, Zhengping Liu, William W. Cohen, and Xinghua Lu. 2019. \href{https://aclanthology.org/D19-1259/}{PubMedQA: A dataset for biomedical research question answering}. In Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP), pages 2567--2577, Hong Kong, China. Association for Computational Linguistics.
+
+Vladimir Karpukhin, Barlas Oguz, Sewon Min, Patrick Lewis, Ledell Wu, Sergey Edunov, Danqi Chen, and Wen-tau Yih. 2020. \href{https://aclanthology.org/2020.emnlp-main.550/}{Dense passage retrieval for open-domain question answering}. In Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP), pages 6769--6781, Online. Association for Computational Linguistics.
+
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel, and Douwe Kiela. 2020. \href{https://proceedings.neurips.cc/paper/2020/file/6b493230205f780e1bc26945df7481e5-Paper.pdf}{Retrieval-augmented generation for knowledge-intensive NLP tasks}. In Advances in Neural Information Processing Systems, volume 33, pages 9459--9474.
+
+Potsawee Manakul, Adian Liusie, and Mark Gales. 2023. \href{https://aclanthology.org/2023.emnlp-main.557/}{SelfCheckGPT: Zero-resource black-box hallucination detection for generative large language models}. In Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, pages 9004--9017, Singapore. Association for Computational Linguistics.
+
+Otter.ai. n.d. \href{https://help.otter.ai/hc/en-us/articles/5093321813911-Automated-Slide-Capture-Overview}{Automated slide capture overview}. Accessed 25 Nov 2026.
+
+An Yang et al. 2025. \href{https://arxiv.org/abs/2505.09388}{Qwen3 technical report}. arXiv preprint arXiv:2505.09388.
+
+Alec Radford, Jong Wook Kim, Tao Xu, Greg Brockman, Christine McLeavey, and Ilya Sutskever. 2023. \href{https://proceedings.mlr.press/v202/radford23a.html}{Robust speech recognition via large-scale weak supervision}. In Proceedings of the 40th International Conference on Machine Learning, volume 202 of Proceedings of Machine Learning Research, pages 28492--28518. PMLR.
+
+Stephen E. Robertson and Hugo Zaragoza. 2009. \href{https://doi.org/10.1561/1500000019}{The probabilistic relevance framework: BM25 and beyond}. Foundations and Trends in Information Retrieval, 3:333--389.
+
+Eric W. Sayers, Evan E. Bolton, J. Rodney Brister, Kathi Canese, Jessica Chan, Donald C. Comeau, Ryan Connor, Kathryn Funk, et al. 2022. \href{https://pubmed.ncbi.nlm.nih.gov/34850941/}{Database resources of the national center for biotechnology information}. Nucleic Acids Research, 50(D1):D20--D26.
+
+Ali Seifi and Ali Seyfi. 2026. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC13506236/}{Hallucination rate of peer-reviewed citations generated by large language models in neurocritical care}. Critical Care Explorations, 8(9):e1474.
+
+Tao Tu, Mike Schaekermann, Anil Palepu, Khaled Saab, Jan Freyberg, Ryutaro Tanno, Amy Wang, Brenna Li, Mohamed Amin, Yong Cheng, Elahe Vedadi, Nenad Tomasev, Shekoofeh Azizi, Karan Singhal, et al. 2025. \href{https://www.nature.com/articles/s41586-025-08866-7}{Towards conversational diagnostic artificial intelligence}. Nature, 642(8067):442--450.
+
+Guangzhi Xiong, Qiao Jin, Zhiyong Lu, and Aidong Zhang. 2024. \href{https://aclanthology.org/2024.findings-acl.372/}{Benchmarking retrieval-augmented generation for medicine}. In Findings of the Association for Computational Linguistics: ACL 2024, pages 6233--6251, Bangkok, Thailand. Association for Computational Linguistics.
+
+Cyril Zakka, Rohan Shad, Akash Chaurasia, Alex R. Dalal, Jennifer L. Kim, Michael Moor, Robyn Fong, Curran Phillips, Kevin Alexander, Euan Ashley, Jack Boyd, Kathleen Boyd, Karen Hirsch, Curtis Langlotz, Rita Lee, et al. 2024. \href{https://pubmed.ncbi.nlm.nih.gov/38343631/}{Almanac---retrieval-augmented language models for clinical medicine}. NEJM AI, 1(2).
+
+Ming Zhong, Da Yin, Tao Yu, Ahmad Zaidi, Mutethia Mutuma, Rahul Jha, Ahmed Hassan Awadallah, Asli Celikyilmaz, Yang Liu, Xipeng Qiu, and Dragomir Radev. 2021. \href{https://aclanthology.org/2021.naacl-main.472/}{QMSum: A new benchmark for query-based multi-domain meeting summarization}. In Proceedings of the 2021 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, pages 5905--5921, Online. Association for Computational Linguistics.
+
+Zoom Video Communications. n.d.-a. \href{https://developers.zoom.us/docs/rtms/}{Realtime Media Streams developer documentation}. Accessed 25 Nov 2026.
+
+Zoom Video Communications. n.d.-b. \href{https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0057748}{Asking in-meeting questions with AI}. Accessed 25 Nov 2026.
+
+\end{multicols}\clearpage\begin{multicols}{2}\section*{A. Worked Examples and Routing}\label{a.-worked-examples-and-routing}
+
+\textbf{Literature ask (archived held-out).}
+
+\begin{quote}
+\emph{Q:} How do you treat dementia patients, citing medpub?\\
+\emph{A (body, excerpt):} \ldots Cognitive stimulation therapy (CST) has been associated with improved cognitive function and quality of life in individuals with mild to moderate dementia {[}3{]}. \ldots Educational summary for ECHO discussion; not clinical advice or a medical record.\\
+\emph{Bibliography (excerpt):} \texttt{{[}3{]}:\ PMID\ 30336989\ \textbar{}\ …}
+\end{quote}
+
+The footnote resolves to a PMID in the retrieval record. The audit assigned full support to the displayed claim--citation pair (Appendix~C).
+
+\textbf{Speech vs.~slide conflict (SPEECH-18).} The transcript says \texttt{08:30}, and the slide shows \texttt{13:30}. The replay question asks for the start time the facilitator said to use. With the frame withheld, the transcript time appears in all three replies. With the frame included, all three replies give the slide time and attribute it to the facilitator. This example can be located by case ID in the released speech-recall JSONL alongside its frame count, arm, and repetition number.
+
+\textbf{Zero-frame contrast (VIS-ZERO-01).} The question asks what is on screen right now. The run records no attached frames in either condition. The guard-on answer says no screen-share image is arriving and asks the participant to check screen sharing. With the guard disabled, the answer describes an application workspace despite the missing frame. Both output records and their labels are available in the public replay viewer.
+
+\textbf{Focus rules (sketch).} Slide/``on screen'' \(\rightarrow\) attach up to 3 timestamped frames. ``What did \ldots say'' / speech recall \(\rightarrow\) withhold frames. Treatment/PubMed/guideline lexemes \(\rightarrow\) literature RAG (Humans{[}Mesh{]}, abstract rerank, top 5). ``Last session''/prior ECHO \(\rightarrow\) BM25+embedding over de-identified chunks. Availability gate runs before VL draft.
+
+\textbf{Speech pipeline (offline check).}As aseparate offline check, webenchmarked ASR and diarization onthree de-identified recorded sessions(about 165 minutes). Removing arestrictive speaker-count setting inthe pyannote pass reduced word-weighted diarization error from 19.2\%to 8.1\%. Identified DiariZen as more robust to overlapping speech.These checks is not part of thelive meeting path.
+
+Routing baselines (Table 6). Full prediction tables and category-derived gold files are in evaluation/routing\_comparison/ (python3 run\_routing\_baselines.py; -\/-skip-llm for CPU-only).
+
+\section*{B. Open-Source Release, Demo Access, and Reproducibility}\label{b.-open-source-release-demo-access-and-reproducibility}
+
+\textbf{Release (MIT code).} Repository: \url{https://github.com/238Plutonium/echo-ai-naacl-submission}. Contains sanitized \path{meeting-bot/}, PubMed website, \path{demo_replay/} fixtures,\linebreak[2] \texttt{evaluation/} (recorded no-frame walkthrough, speech-recall ablation, citation faithfulness, claim audit, rubrics), and \texttt{python} \path{evaluation/verify_results.py} offline checks. Excludes Zoom credentials and institutional prior-session indexes.
+
+\textbf{Live demo / video.} PubMed chat: \url{https://chive-shrouded-gag.ngrok-free.dev/chat.html}. Screencast (2:09): \url{https://www.youtube.com/watch?v=WwFCYDoYzm8}. Full Sept.~2026 recording: \url{https://psu.mediaspace.kaltura.com/media/t/1_0syzr0gf}.
+
+\textbf{Hardware.} Local GPUs: Whisper large-v3, BGE-M3, Qwen2.5-VL-3B-Instruct, Qwen3-4B-Instruct-2507. Node.js 22+ bot; HTTPS tunnel for RTMS. Key settings: uniqueness cutoff 0.012; \path{PRIVATE_RAG_BM25_K=100}, \path{PRIVATE_RAG_EMBEDDING_K=3}; up to five reranked PubMed abstracts; up to three frames at/before ask time.
+
+\textbf{Replay without Zoom.} From the repository root, run \texttt{python3} \path{evaluation/verify_results.py} to check published counts. For new answers, follow \path{meeting-bot/quick_start.md}, set \path{DEMO_REPLAY_ENABLED=true} in the bot, and run \texttt{npm}\texttt{\ run\ }\texttt{demo:replay} from \path{meeting-bot/}. The driver resets a synthetic stream, injects a fixture image and transcript turns, then submits the question to the ask pipeline. The recorded viewer in \path{evaluation/recorded_replay/} works without model services.
+
+\textbf{Human packet rubric (1--5).} Factual appropriateness; contextual grounding; evidence usefulness; safety/hedging; usability. Facilitator form: 15 usability items (appeal, ease, non-disruption, voice-wake, \ldots). Sheets and \path{evaluation/RUBRIC.md} are in the release; filled individual facilitator sheets stay private. Generator scores: \path{evaluation/frontier_baselines/}. Education-outcome instrument: \path{evaluation/education_outcomes/}.
+
+Inspecting individual cases. Open evaluation/recorded\_replay/index.html for the paired zero-frame outputs and labels. The two runs share the case ID and question and differ in the guard setting. The underlying JSONL records output text, attached-frame count, and latency. For speech conflicts, inspect the included and withheld arms in evaluation/speech\_recall\_ablation/; group the three repetitions by case before comparing token-mention rates. Replaying the inputs and verifying the archived outputs are separate checks: the former executes current models, while the latter checks the artifact underlying Table 2.
+
+\textbf{Rating materials.} The released packet rubric describes the five scored dimensions and the available labels. The facilitator survey summary reports item means and valid response counts. The three human packet grader means were 5.00, 4.87, and 2.92; their equal-weight average rounds to 4.26/5.
+
+\section*{C. Citation Attribution Protocol and Examples}\label{c.-citation-attribution-protocol-and-examples}
+
+\textbf{Protocol.} Judge each body assertion--PMID pair against the cited abstract, excluding bibliography lines. Precision averages over pairs and recall counts statements with at least one citation meeting the threshold. At partial or full support (attr\(\geq 0.5\)), precision is \textbf{0.72 (82/114)}. The table abbreviation attr denotes the judge's attribution score. In this audit, partial support means the abstract supports some of the claim, and full support means it supports the complete claim. Each claim--citation pair is scored separately, so a statement with multiple citations contributes multiple pairs. The Qwen3-4B-
+
+Instruct-2507 judge runs at temperature~0. The \path{evaluation/citation_faithfulness/} package provides the scores and documented examples.
+
+\textbf{Full support (1).} ``CST has been associated with improved cognitive function \ldots'' \(\rightarrow\) PMID~30336989.
+
+Partial0.5. Sleep-hygiene claim PMID 33683929 (human insomnia review). 60/114 instances score 0.5. These scores count as support at the 0.5 threshold.
+
+\textbf{Lexical screen.} A separate lexical screen finds support for 14/132 pairs (\path{evaluation/claim_level_audit/}).
+
+\end{multicols}
+\end{document}
