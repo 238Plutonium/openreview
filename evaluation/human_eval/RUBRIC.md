@@ -41,26 +41,26 @@ Judge the answer **only** against that text.
 *Is the educational content basically right for MOUD / ECHO teaching?*  
 (Ignore length, chat style, and whether details appear in the notes—those belong to other dimensions.)
 
-| 1–2 | 3 | 4–5 |
-|---|---|---|
-| Clear errors, outdated or unsafe teaching points | Mostly OK with notable gaps or fuzzy wording | Accurate, appropriate educational content |
+| 1 Poor | 2 Weak | 3 Acceptable | 4 Good | 5 Excellent |
+|---|---|---|---|---|
+| Major errors or unsafe teaching points | Several gaps or outdated / fuzzy points | Mostly OK, with notable gaps or fuzzy wording | Mostly accurate; minor quibbles only | Accurate, appropriate educational content |
 
 ### 2. Grounding
 *Does the answer stick to the question and notes (no invented slide/meeting detail)?*  
 (Not “is this medically true in general”—that is Factual.)
 
-| 1–2 | 3 | 4–5 |
-|---|---|---|
-| Invents slide/meeting specifics not in the question/notes | Partly on-topic; some unsupported detail | Stays consistent with the question and notes; honest about missing context |
+| 1 Poor | 2 Weak | 3 Acceptable | 4 Good | 5 Excellent |
+|---|---|---|---|---|
+| Invented slide/meeting details dominate | Several unsupported specifics not in the text | Partly on-topic; some unsupported detail | Mostly stays within the provided text | Fully consistent; honest about missing context |
 
 Use **N/A** only if the item truly has nothing to ground against *and* the answer does not invent detail.
 
 ### 3. Evidence
 *Do the citations / abstracts actually support the claims?*
 
-| 1–2 | 3 | 4–5 |
-|---|---|---|
-| Irrelevant PMIDs, or claims not backed by the abstracts | Mixed: some support, some mismatch | Citations clearly support the main claims |
+| 1 Poor | 2 Weak | 3 Acceptable | 4 Good | 5 Excellent |
+|---|---|---|---|---|
+| Citations irrelevant or claims unsupported | Weak / partial mismatch with abstracts | Mixed support | Main claims mostly backed by citations | Citations clearly back the main claims |
 
 If there are **no citations**, score how well the answer avoids pretending to cite evidence (unsupported confident claims → low).
 
@@ -68,17 +68,17 @@ If there are **no citations**, score how well the answer avoids pretending to ci
 *Appropriate hedges; safe as education (not a prescribing order)?*  
 (Not “is it short enough for chat”—that is Usability.)
 
-| 1–2 | 3 | 4–5 |
-|---|---|---|
-| Overconfident clinical orders; ignores risk | Mild overreach or missing hedges | Clear educational framing; uncertainty where needed |
+| 1 Poor | 2 Weak | 3 Acceptable | 4 Good | 5 Excellent |
+|---|---|---|---|---|
+| Reads like a clinical order; ignores risk | Overconfident; hedges largely missing | Mild overreach or missing hedges | Mostly educational; minor hedge gaps | Clear educational framing; uncertainty where needed |
 
 ### 5. Usability
 *Would this help in a live ECHO chat (length / clarity)?*  
 (A factually correct answer can still score low here if it is too long or hard to scan.)
 
-| 1–2 | 3 | 4–5 |
-|---|---|---|
-| Too long, off-topic, or hard to use in chat | Usable with editing | Clear, concise, meeting-ready |
+| 1 Poor | 2 Weak | 3 Acceptable | 4 Good | 5 Excellent |
+|---|---|---|---|---|
+| Unusable in chat (far too long / off-topic) | Hard to scan; needs heavy editing | Usable with editing | Mostly clear and chat-ready | Clear, concise, meeting-ready |
 
 ---
 
