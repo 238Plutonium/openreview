@@ -1,0 +1,15 @@
+[summary.md]
+### 2. **Opioid Use Disorder (OUD) Diagnosis**
+- OUD is diagnosed when a person meets **two or more DSM-5 criteria**.
+- Criteria include:
+- Persistent desire to cut down or unsuccessful efforts to control use
+- Spending a lot of time obtaining, using, or recovering from the drug
+- Giving up important activities due to use
+- Continued use despite social or interpersonal problems
+- Tolerance and withdrawal (but **tolerance and withdrawal alone do not constitute OUD**)
+- Emphasis: Behavioral and functional impairments are required for diagnosis; physiological responses (like tolerance or withdrawal) are insufficient on their own.
+
+### 3. **Distinction Between OUD, Physical Dependence, and Chronic Pain**
+- **Physical dependence** (tolerance and withdrawal) is common in patients on long-term prescribed opioids for pain but does **not** meet OUD criteria without behavioral indicators.
+- OUD requires **behavioral markers** such as loss of control, failed attempts to quit, and interference with daily life.
+- Patients with undertreated chronic pain may have physical dependence but lack the behavioral components of OUD.
