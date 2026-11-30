@@ -1,0 +1,73 @@
+{
+  "raters": [
+    "bz",
+    "Ranjit Paintal",
+    "Qianyi Li"
+  ],
+  "n_items": 25,
+  "dimensions": [
+    "factual",
+    "grounding",
+    "evidence",
+    "safety",
+    "usability"
+  ],
+  "n_triple_overlap_cells": 93,
+  "n_multi_rater_cells": 124,
+  "krippendorff_alpha_interval_triple_ALL": -0.091,
+  "krippendorff_alpha_ordinal_triple_ALL": -0.104,
+  "krippendorff_alpha_interval_any2plus_ALL": -0.09,
+  "per_dimension_alpha_interval_triple": {
+    "factual": -0.269,
+    "grounding": -0.067,
+    "evidence": -0.207,
+    "safety": -0.056,
+    "usability": -0.214
+  },
+  "pairwise_ALL": [
+    {
+      "pair": "bz vs Ranjit Paintal",
+      "n_paired": 93,
+      "exact_agree": 0.3548,
+      "within1_agree": 0.8172,
+      "spearman": 0.23,
+      "mae": 0.8602,
+      "alpha_interval": 0.132
+    },
+    {
+      "pair": "bz vs Qianyi Li",
+      "n_paired": 121,
+      "exact_agree": 0.2231,
+      "within1_agree": 0.6777,
+      "spearman": -0.1476,
+      "mae": 1.1818,
+      "alpha_interval": -0.279
+    },
+    {
+      "pair": "Ranjit Paintal vs Qianyi Li",
+      "n_paired": 96,
+      "exact_agree": 0.3958,
+      "within1_agree": 0.7917,
+      "spearman": -0.148,
+      "mae": 0.8333,
+      "alpha_interval": -0.198
+    }
+  ],
+  "rater_means_ALL": {
+    "bz": {
+      "n": 121,
+      "mean": 3.306,
+      "sd": 0.973
+    },
+    "Ranjit Paintal": {
+      "n": 96,
+      "mean": 3.698,
+      "sd": 0.742
+    },
+    "Qianyi Li": {
+      "n": 125,
+      "mean": 4.04,
+      "sd": 0.689
+    }
+  }
+}

@@ -1,0 +1,19 @@
+rater_a,rater_b,dimension,n_paired,exact_agree,within1_agree,mae,spearman,pearson,mean_a,mean_b,krippendorff_alpha_interval,krippendorff_alpha_ordinal
+bz,Ranjit Paintal,ALL,93,0.3548,0.8172,0.8602,0.23,0.2151,3.2581,3.7097,0.132,0.134
+bz,Ranjit Paintal,factual,25,0.28,0.92,0.84,-0.3758,-0.4232,3.52,3.88,-0.386,-0.381
+bz,Ranjit Paintal,grounding,3,0.6667,0.6667,0.6667,1.0,1.0,4.0,4.6667,0.545,0.933
+bz,Ranjit Paintal,evidence,22,0.2273,0.5,1.3636,0.1377,0.1618,2.6364,4.0,-0.411,-0.467
+bz,Ranjit Paintal,safety,21,0.4286,0.9524,0.619,0.2499,0.2303,3.9048,3.9524,0.221,0.251
+bz,Ranjit Paintal,usability,22,0.4545,0.9091,0.6364,0.2146,0.2314,2.8636,2.8636,0.241,0.226
+bz,Qianyi Li,ALL,121,0.2231,0.6777,1.1818,-0.1476,-0.1559,3.3058,4.0413,-0.279,-0.292
+bz,Qianyi Li,factual,25,0.12,0.68,1.24,0.0529,0.0187,3.52,4.6,-0.357,-0.360
+bz,Qianyi Li,grounding,25,0.24,0.76,1.04,-0.2316,-0.2872,3.28,3.68,-0.267,-0.273
+bz,Qianyi Li,evidence,22,0.1818,0.5,1.5909,-0.2077,-0.187,2.6364,3.9545,-0.435,-0.434
+bz,Qianyi Li,safety,24,0.375,0.75,0.875,-0.4438,-0.4048,3.9583,3.75,-0.348,-0.368
+bz,Qianyi Li,usability,25,0.2,0.68,1.2,-0.1133,-0.0474,3.08,4.2,-0.410,-0.436
+Ranjit Paintal,Qianyi Li,ALL,96,0.3958,0.7917,0.8333,-0.148,-0.1366,3.6979,4.1146,-0.198,-0.220
+Ranjit Paintal,Qianyi Li,factual,25,0.32,0.92,0.8,-0.2188,-0.197,3.88,4.6,-0.435,-0.462
+Ranjit Paintal,Qianyi Li,grounding,3,0.3333,0.3333,1.3333,-1.0,-1.0,4.6667,3.3333,-0.667,-0.667
+Ranjit Paintal,Qianyi Li,evidence,24,0.5,0.875,0.625,0.1841,0.0922,3.9167,3.9583,0.099,0.160
+Ranjit Paintal,Qianyi Li,safety,22,0.5,0.9545,0.5455,-0.2034,-0.2277,3.9545,3.7727,-0.224,-0.230
+Ranjit Paintal,Qianyi Li,usability,22,0.2727,0.4545,1.3182,-0.0396,-0.0658,2.8636,4.1818,-0.506,-0.569

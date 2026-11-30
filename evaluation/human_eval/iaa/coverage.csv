@@ -1,0 +1,19 @@
+rater,dimension,n_scored,n_items
+bz,factual,25,25
+bz,grounding,25,25
+bz,evidence,22,25
+bz,safety,24,25
+bz,usability,25,25
+bz,ALL,121,125
+Ranjit Paintal,factual,25,25
+Ranjit Paintal,grounding,3,25
+Ranjit Paintal,evidence,24,25
+Ranjit Paintal,safety,22,25
+Ranjit Paintal,usability,22,25
+Ranjit Paintal,ALL,96,125
+Qianyi Li,factual,25,25
+Qianyi Li,grounding,25,25
+Qianyi Li,evidence,25,25
+Qianyi Li,safety,25,25
+Qianyi Li,usability,25,25
+Qianyi Li,ALL,125,125

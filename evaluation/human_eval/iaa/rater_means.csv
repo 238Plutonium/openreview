@@ -1,0 +1,19 @@
+rater,dimension,n,mean,sd
+bz,factual,25,3.520,0.770
+bz,grounding,25,3.280,0.980
+bz,evidence,22,2.636,0.953
+bz,safety,24,3.958,0.859
+bz,usability,25,3.080,0.862
+bz,ALL,121,3.306,0.973
+Ranjit Paintal,factual,25,3.880,0.440
+Ranjit Paintal,grounding,3,4.667,0.577
+Ranjit Paintal,evidence,24,3.917,0.504
+Ranjit Paintal,safety,22,3.955,0.486
+Ranjit Paintal,usability,22,2.864,0.834
+Ranjit Paintal,ALL,96,3.698,0.742
+Qianyi Li,factual,25,4.600,0.577
+Qianyi Li,grounding,25,3.680,0.557
+Qianyi Li,evidence,25,4.000,0.866
+Qianyi Li,safety,25,3.720,0.542
+Qianyi Li,usability,25,4.200,0.408
+Qianyi Li,ALL,125,4.040,0.689
