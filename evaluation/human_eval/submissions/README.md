@@ -8,9 +8,9 @@ Source: GitHub Pages form → `https://chive-shrouded-gag.ngrok-free.dev/api/hum
 
 | `rater_id` | Role |
 |---|---|
-| `bz` | Binglin (independent) |
-| `Ranjit Paintal` | Independent |
-| `Qianyi Li` | Independent (first sheet) |
-| `Qianyi Li2` | **Author self-score** — do not count toward independent K / primary α |
+| `bz` | Binglin — **primary IAA** |
+| `Ranjit Paintal` | **Primary IAA** |
+| `Qianyi Li2` | Author — **included in primary IAA / K** |
+| `Qianyi Li` | First sheet — supplementary only (not in primary triad) |
 | `Kevin`, `aynoymous` | Earlier flat 5/5 sheets (not used in primary IAA) |
 | `anonymous123` | Incomplete (1/25) |

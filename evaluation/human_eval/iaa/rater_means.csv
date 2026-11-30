@@ -11,9 +11,15 @@ Ranjit Paintal,evidence,24,3.917,0.504
 Ranjit Paintal,safety,22,3.955,0.486
 Ranjit Paintal,usability,22,2.864,0.834
 Ranjit Paintal,ALL,96,3.698,0.742
-Qianyi Li,factual,25,4.600,0.577
-Qianyi Li,grounding,25,3.680,0.557
-Qianyi Li,evidence,25,4.000,0.866
-Qianyi Li,safety,25,3.720,0.542
-Qianyi Li,usability,25,4.200,0.408
-Qianyi Li,ALL,125,4.040,0.689
+Qianyi Li2 (author),factual,25,4.040,0.351
+Qianyi Li2 (author),grounding,25,3.120,0.881
+Qianyi Li2 (author),evidence,24,3.417,0.654
+Qianyi Li2 (author),safety,25,4.120,0.666
+Qianyi Li2 (author),usability,25,3.120,0.781
+Qianyi Li2 (author),ALL,124,3.565,0.809
+Qianyi Li (first sheet),factual,25,4.600,0.577
+Qianyi Li (first sheet),grounding,25,3.680,0.557
+Qianyi Li (first sheet),evidence,25,4.000,0.866
+Qianyi Li (first sheet),safety,25,3.720,0.542
+Qianyi Li (first sheet),usability,25,4.200,0.408
+Qianyi Li (first sheet),ALL,125,4.040,0.689

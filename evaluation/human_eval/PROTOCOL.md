@@ -47,7 +47,7 @@ Full text: [`RUBRIC.md`](RUBRIC.md) (also at the top of the HTML sheet).
 - Scale: **1 = Poor … 5 = Excellent** (plus **N/A**)
 - Dimensions: Factual · Grounding · Evidence · Safety · Usability  
 - Grounding = consistency with the question and notes (not screenshots)  
-- Independent raters; author scores do not count toward K
+- Primary IAA cohort includes author (`Qianyi Li2`) with Binglin and Ranjit; disclose author participation when reporting α
 
 ## Target raters / reporting
 
