@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Inter-annotator agreement for human-eval raters: bz, Ranjit Paintal, Qianyi Li.
+"""Inter-annotator agreement for human-eval raters.
+
+Primary independent cohort (PROTOCOL: author scores do not count toward K):
+  Binglin (bz), Ranjit Paintal, Qianyi Li (first sheet).
+
+Author self-score (excluded from primary α):
+  Qianyi Li2 — paper author; reported separately for transparency only.
 
 Reads submission CSVs under evaluation/human_eval/submissions/, treats blank/N/A
 as missing, and writes IAA tables under evaluation/human_eval/iaa/.
@@ -22,10 +28,15 @@ ROOT = Path(__file__).resolve().parent
 SUB = ROOT / "submissions"
 OUT = ROOT / "iaa"
 
+# Display names → submission files
 RATERS = {
-    "bz": SUB / "20261130T032831Z_bz.csv",
+    "Binglin": SUB / "20261130T032831Z_bz.csv",
     "Ranjit Paintal": SUB / "20261129T234420Z_Ranjit_Paintal.csv",
     "Qianyi Li": SUB / "20261130T035147Z_Qianyi_Li.csv",
+}
+# Author self-rating — not in primary independent IAA
+AUTHOR_RATER = {
+    "Qianyi Li2 (author)": SUB / "20261130T041904Z_Qianyi_Li2.csv",
 }
 DIMS = ["factual", "grounding", "evidence", "safety", "usability"]
 MISSING = {"", "n/a", "na", "none", "-", "null"}
@@ -269,8 +280,12 @@ def main() -> None:
                     }
                 )
 
-    # Pairwise
-    pairs = [("bz", "Ranjit Paintal"), ("bz", "Qianyi Li"), ("Ranjit Paintal", "Qianyi Li")]
+    # Pairwise among independent raters
+    pairs = [
+        ("Binglin", "Ranjit Paintal"),
+        ("Binglin", "Qianyi Li"),
+        ("Ranjit Paintal", "Qianyi Li"),
+    ]
     pair_rows = []
     for a, b in pairs:
         # pooled over multi keys involving both
@@ -391,8 +406,64 @@ def main() -> None:
                 return None if r["alpha"] == "" else float(r["alpha"])
         return None
 
+    # Author self-score (Qianyi Li2) — excluded from primary α
+    author_scores = {name: load_rater(path) for name, path in AUTHOR_RATER.items()}
+    author_pair_rows = []
+    author_means_rows = []
+    for aname, ascores in author_scores.items():
+        for d in DIMS:
+            vals = [float(ascores[(i, d)]) for i in items if (i, d) in ascores]
+            author_means_rows.append(
+                {
+                    "rater": aname,
+                    "dimension": d,
+                    "n": len(vals),
+                    "mean": fmt(mean(vals), 3) if vals else "",
+                    "sd": (
+                        fmt(math.sqrt(sum((v - mean(vals)) ** 2 for v in vals) / (len(vals) - 1)), 3)
+                        if len(vals) > 1
+                        else ""
+                    ),
+                    "role": "author_self",
+                }
+            )
+        vals = [float(v) for v in ascores.values()]
+        author_means_rows.append(
+            {
+                "rater": aname,
+                "dimension": "ALL",
+                "n": len(vals),
+                "mean": fmt(mean(vals), 3),
+                "sd": fmt(math.sqrt(sum((v - mean(vals)) ** 2 for v in vals) / (len(vals) - 1)), 3),
+                "role": "author_self",
+            }
+        )
+        for indep in names:
+            keys_ab = sorted(set(ascores) & set(scores[indep]))
+            st = pairwise_stats(ascores, scores[indep], keys_ab)
+            alpha_i = krippendorff_alpha(units_for({aname: ascores, indep: scores[indep]}, keys_ab, [aname, indep]), level="interval")
+            row = {
+                "rater_a": aname,
+                "rater_b": indep,
+                "dimension": "ALL",
+                "role": "author_vs_independent",
+                "krippendorff_alpha_interval": fmt(alpha_i),
+            }
+            if st:
+                row.update(st)
+            author_pair_rows.append(row)
+
+    write_csv(OUT / "author_self_means.csv", author_means_rows)
+    write_csv(OUT / "author_vs_independent_pairwise.csv", author_pair_rows)
+
     summary = {
-        "raters": names,
+        "identity_map": {
+            "Binglin": "submission rater_id=bz",
+            "Ranjit Paintal": "independent",
+            "Qianyi Li": "independent (first sheet)",
+            "Qianyi Li2": "author self-score — excluded from primary Krippendorff α",
+        },
+        "raters_independent": names,
         "n_items": len(items),
         "dimensions": DIMS,
         "n_triple_overlap_cells": len(triple_keys),
@@ -425,17 +496,41 @@ def main() -> None:
             for r in means_rows
             if r["dimension"] == "ALL"
         },
+        "author_self": {
+            r["rater"]: {"n": r["n"], "mean": float(r["mean"]), "sd": float(r["sd"])}
+            for r in author_means_rows
+            if r["dimension"] == "ALL"
+        },
+        "author_vs_independent_ALL": [
+            {
+                "pair": f"{r['rater_a']} vs {r['rater_b']}",
+                "n_paired": r.get("n_paired"),
+                "exact_agree": r.get("exact_agree"),
+                "within1_agree": r.get("within1_agree"),
+                "spearman": r.get("spearman"),
+                "mae": r.get("mae"),
+                "alpha_interval": (
+                    None
+                    if r.get("krippendorff_alpha_interval") in (None, "")
+                    else float(r["krippendorff_alpha_interval"])
+                ),
+            }
+            for r in author_pair_rows
+        ],
     }
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
     # Human-readable README
     lines = [
-        "# Inter-annotator agreement — bz · Ranjit Paintal · Qianyi Li",
+        "# Inter-annotator agreement — Binglin · Ranjit Paintal · Qianyi Li",
         "",
-        "Cohort: three complete (or near-complete) M=25 human-eval submissions.",
+        "Independent cohort (PROTOCOL: author scores do not count toward K):",
+        "**Binglin** (`bz`), **Ranjit Paintal**, **Qianyi Li** (first sheet).",
+        "",
+        "**Qianyi Li2** = author self-score — reported below for transparency; **excluded** from primary α.",
         "N/A and blank cells are treated as missing. Scale is Likert 1–5.",
         "",
-        "## Rater means (all scored cells)",
+        "## Rater means (independent)",
         "",
         "| Rater | n | mean | SD |",
         "|---|---:|---:|---:|",
@@ -446,7 +541,33 @@ def main() -> None:
 
     lines += [
         "",
-        "## Krippendorff’s α (3 raters, triple-overlap cells)",
+        "## Author self-score (excluded from primary α)",
+        "",
+        "| Rater | n | mean | SD |",
+        "|---|---:|---:|---:|",
+    ]
+    for r in author_means_rows:
+        if r["dimension"] == "ALL":
+            lines.append(f"| {r['rater']} | {r['n']} | {r['mean']} | {r['sd']} |")
+
+    lines += [
+        "",
+        "### Author vs independent (not used for paper K)",
+        "",
+        "| Pair | n | exact | ≤1 | Spearman | MAE | α (interval) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in author_pair_rows:
+        lines.append(
+            f"| {r['rater_a']} vs {r['rater_b']} | {r.get('n_paired','')} | "
+            f"{r.get('exact_agree','')} | {r.get('within1_agree','')} | "
+            f"{r.get('spearman','')} | {r.get('mae','')} | "
+            f"{r.get('krippendorff_alpha_interval','')} |"
+        )
+
+    lines += [
+        "",
+        "## Krippendorff’s α (3 independent raters, triple-overlap cells)",
         "",
         f"Pooled cells with all three scores: **n={len(triple_keys)}**.",
         "",
@@ -465,7 +586,7 @@ def main() -> None:
 
     lines += [
         "",
-        "## Pairwise (ALL dimensions)",
+        "## Pairwise (independent, ALL dimensions)",
         "",
         "| Pair | n | exact | ≤1 | Spearman | MAE | α (interval) |",
         "|---|---:|---:|---:|---:|---:|---:|",
@@ -484,9 +605,10 @@ def main() -> None:
         "",
         "## Files",
         "",
-        "- `summary.json` — machine-readable headline",
+        "- `summary.json` — machine-readable headline + identity map",
         "- `krippendorff_alpha.csv` — 3-way α by scope/dimension/level",
-        "- `pairwise_agreement.csv` — pairwise stats by dimension",
+        "- `pairwise_agreement.csv` — independent pairwise stats",
+        "- `author_self_means.csv` / `author_vs_independent_pairwise.csv`",
         "- `overlapping_scores_long.csv` — item×dimension score matrix",
         "- `rater_means.csv` / `coverage.csv`",
         "",

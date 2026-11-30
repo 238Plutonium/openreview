@@ -1,10 +1,10 @@
 rater,dimension,n,mean,sd
-bz,factual,25,3.520,0.770
-bz,grounding,25,3.280,0.980
-bz,evidence,22,2.636,0.953
-bz,safety,24,3.958,0.859
-bz,usability,25,3.080,0.862
-bz,ALL,121,3.306,0.973
+Binglin,factual,25,3.520,0.770
+Binglin,grounding,25,3.280,0.980
+Binglin,evidence,22,2.636,0.953
+Binglin,safety,24,3.958,0.859
+Binglin,usability,25,3.080,0.862
+Binglin,ALL,121,3.306,0.973
 Ranjit Paintal,factual,25,3.880,0.440
 Ranjit Paintal,grounding,3,4.667,0.577
 Ranjit Paintal,evidence,24,3.917,0.504

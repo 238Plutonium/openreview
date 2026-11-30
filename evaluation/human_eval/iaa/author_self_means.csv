@@ -1,0 +1,7 @@
+rater,dimension,n,mean,sd,role
+Qianyi Li2 (author),factual,25,4.040,0.351,author_self
+Qianyi Li2 (author),grounding,25,3.120,0.881,author_self
+Qianyi Li2 (author),evidence,24,3.417,0.654,author_self
+Qianyi Li2 (author),safety,25,4.120,0.666,author_self
+Qianyi Li2 (author),usability,25,3.120,0.781,author_self
+Qianyi Li2 (author),ALL,124,3.565,0.809,author_self

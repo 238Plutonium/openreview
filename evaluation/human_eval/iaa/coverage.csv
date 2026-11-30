@@ -1,10 +1,10 @@
 rater,dimension,n_scored,n_items
-bz,factual,25,25
-bz,grounding,25,25
-bz,evidence,22,25
-bz,safety,24,25
-bz,usability,25,25
-bz,ALL,121,125
+Binglin,factual,25,25
+Binglin,grounding,25,25
+Binglin,evidence,22,25
+Binglin,safety,24,25
+Binglin,usability,25,25
+Binglin,ALL,121,125
 Ranjit Paintal,factual,25,25
 Ranjit Paintal,grounding,3,25
 Ranjit Paintal,evidence,24,25

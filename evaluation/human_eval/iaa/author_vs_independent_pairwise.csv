@@ -1,0 +1,4 @@
+rater_a,rater_b,dimension,role,krippendorff_alpha_interval,n_paired,exact_agree,within1_agree,mae,spearman,pearson,mean_a,mean_b
+Qianyi Li2 (author),Binglin,ALL,author_vs_independent,0.626,121,0.5785,0.9504,0.4793,0.6659,0.6664,3.5537,3.3058
+Qianyi Li2 (author),Ranjit Paintal,ALL,author_vs_independent,0.549,96,0.6354,0.9583,0.4062,0.5316,0.5471,3.6667,3.6979
+Qianyi Li2 (author),Qianyi Li,ALL,author_vs_independent,-0.154,124,0.2661,0.7984,0.9516,-0.051,-0.077,3.5645,4.0323
