@@ -1,4 +1,5 @@
 {
   "url": "https://echo-human-eval.apps.grok.bot/api/human-eval",
-  "note": "Durable Cursor-hosted ingest (GitHub Contents API; no local gh). Publish app as Public and set OPENREVIEW_INGEST_TOKEN."
+  "submitSecret": "4f43f38d81bc567efbc0f42508fda7ab40251e5b853108bd",
+  "note": "Public ingest. Set Cursor secret HUMAN_EVAL_SUBMIT_SECRET to match submitSecret; OPENREVIEW_INGEST_TOKEN for GitHub Contents API."
 }
