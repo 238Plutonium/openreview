@@ -1,0 +1,4 @@
+{
+  "url": "",
+  "note": "Set url to the durable ingest POST endpoint (…/api/human-eval). Uses GitHub Contents API; no local gh CLI."
+}
