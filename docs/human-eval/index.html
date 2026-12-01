@@ -735,7 +735,18 @@
 (function () {
   const dims = ["factual", "grounding", "evidence", "safety", "usability"];
   const n = 25;
-  const SUBMIT_URL = "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval";
+  const SUBMIT_URL_DEFAULT = "";
+  async function resolveSubmitUrl() {
+    try {
+      const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
+      const resp = await fetch(cfgUrl, { cache: "no-store" });
+      if (resp.ok) {
+        const cfg = await resp.json();
+        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) return cfg.url.trim();
+      }
+    } catch (e) {}
+    return (SUBMIT_URL_DEFAULT || "").trim();
+  }
   function val(name) {
     const el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -816,12 +827,15 @@
     buttons.forEach(b => { b.disabled = true; });
     setStatus("Submitting…", "");
     try {
+      const SUBMIT_URL = await resolveSubmitUrl();
+      if (!SUBMIT_URL) {
+        throw new Error("submit endpoint not configured — CSV downloaded");
+      }
       const resp = await fetch(SUBMIT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Accept": "application/json",
-          "ngrok-skip-browser-warning": "1"
+          "Accept": "application/json"
         },
         body: JSON.stringify({
           rater: rater,

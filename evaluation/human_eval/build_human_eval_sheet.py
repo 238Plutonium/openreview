@@ -32,10 +32,11 @@ ABSTRACT_CACHE = ROOT / "citation_faithfulness" / "abstract_cache.json"
 
 TARGET_N = 25
 MIN_FILL_SCORE = 8
-# Public HTTPS ingest (echo-ai-website via ngrok) → commits CSV into openreview repo.
+# Durable ingest (GitHub Contents API; no local `gh` CLI / ngrok).
+# Override with HUMAN_EVAL_SUBMIT_URL; sheet also reads docs/human-eval/submit-endpoint.json at runtime.
 SUBMIT_URL = os.environ.get(
     "HUMAN_EVAL_SUBMIT_URL",
-    "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval",
+    "",  # prefer submit-endpoint.json on Pages; empty → CSV download fallback
 )
 # Curated ECHO packet: only items a MOUD expert can judge from attached text.
 # Dropped: qa 3 HIV lit; 12 wrong-topic “K” abstracts; 15 disclosures;
@@ -1150,7 +1151,7 @@ def write_html(items: list[dict], path: Path) -> None:
 (function () {{
   const dims = ["factual", "grounding", "evidence", "safety", "usability"];
   const n = {n};
-  const SUBMIT_URL = {json.dumps(submit_endpoint)};
+  const SUBMIT_URL_DEFAULT = {json.dumps(submit_endpoint)};
   function val(name) {{
     const el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -1211,6 +1212,17 @@ def write_html(items: list[dict], path: Path) -> None:
     a.click();
     URL.revokeObjectURL(a.href);
   }}
+  async function resolveSubmitUrl() {{
+    try {{
+      const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
+      const resp = await fetch(cfgUrl, {{ cache: "no-store" }});
+      if (resp.ok) {{
+        const cfg = await resp.json();
+        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) return cfg.url.trim();
+      }}
+    }} catch (e) {{}}
+    return (SUBMIT_URL_DEFAULT || "").trim();
+  }}
   async function submitScores() {{
     if ((document.getElementById("website").value || "").trim()) {{
       setStatus("Submission blocked.", "err");
@@ -1231,12 +1243,15 @@ def write_html(items: list[dict], path: Path) -> None:
     buttons.forEach(b => {{ b.disabled = true; }});
     setStatus("Submitting…", "");
     try {{
+      const SUBMIT_URL = await resolveSubmitUrl();
+      if (!SUBMIT_URL) {{
+        throw new Error("submit endpoint not configured — CSV downloaded");
+      }}
       const resp = await fetch(SUBMIT_URL, {{
         method: "POST",
         headers: {{
           "Content-Type": "application/json",
-          "Accept": "application/json",
-          "ngrok-skip-browser-warning": "1"
+          "Accept": "application/json"
         }},
         body: JSON.stringify({{
           rater: rater,
