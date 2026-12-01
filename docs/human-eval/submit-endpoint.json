@@ -1,5 +1,5 @@
 {
-  "url": "https://echo-human-eval.apps.grok.bot/api/human-eval",
-  "submitSecret": "4f43f38d81bc567efbc0f42508fda7ab40251e5b853108bd",
-  "note": "Public ingest. Set Cursor secret HUMAN_EVAL_SUBMIT_SECRET to match submitSecret; OPENREVIEW_INGEST_TOKEN for GitHub Contents API."
+  "provider": "formsubmit",
+  "url": "https://formsubmit.co/ajax/qxl5189@psu.edu",
+  "note": "FormSubmit emails scores to the team. CSV download remains as backup. Optional: open a GitHub issue titled 'ECHO-AI human eval scores…' with a csv code fence for Actions ingest."
 }
