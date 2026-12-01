@@ -1,48 +1,76 @@
 /**
- * Durable human-eval ingest.
- * Commits CSV via GitHub Contents API (no `gh` CLI).
- * Optionally fires repository_dispatch for human-eval-ingest.yml.
+ * Durable human-eval ingest (public).
+ * Commits CSV via GitHub Contents API under evaluation/human_eval/submissions/ only.
  *
- * Env (Cursor Secrets / host):
- *   OPENREVIEW_INGEST_TOKEN — fine-grained PAT with Contents: Write on openreview
- *   OPENREVIEW_REPO — default 238Plutonium/openreview
- *   OPENREVIEW_BRANCH — default cursor/llama33-ovh-bakeoff-22b0
+ * Env (Cursor Secrets — never commit values):
+ *   OPENREVIEW_INGEST_TOKEN — fine-grained PAT (Contents write on openreview)
+ *   HUMAN_EVAL_SUBMIT_SECRET — shared submit secret (must match sheet config)
+ * Optional: OPENREVIEW_REPO, OPENREVIEW_BRANCH
  */
+
+import { timingSafeEqual as nodeTimingSafeEqual } from "node:crypto";
 
 export const runtime = "nodejs";
 
 const DEFAULT_REPO = "238Plutonium/openreview";
 const DEFAULT_BRANCH = "cursor/llama33-ovh-bakeoff-22b0";
+const SUBMISSIONS_PREFIX = "evaluation/human_eval/submissions/";
 const MAX_CSV_BYTES = 200_000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_PER_WINDOW = 8;
+const SUBMIT_SECRET_HEADER = "x-echo-submit-secret";
 
 type Body = {
   rater?: string;
   scored?: string;
   csv?: string;
-  website?: string; // honeypot
+  website?: string;
 };
 
-function corsHeaders(origin: string | null): HeadersInit {
-  const allowed = [
-    "https://238plutonium.github.io",
-    "http://127.0.0.1",
-    "http://localhost",
-  ];
-  let allow = "https://238plutonium.github.io";
-  if (origin) {
-    if (
-      allowed.some((a) => origin === a || origin.startsWith(a + ":")) ||
-      origin.endsWith(".github.io")
-    ) {
-      allow = origin;
-    }
+/** Exact origins only (no wildcard *.github.io). */
+const ALLOWED_ORIGINS = new Set([
+  "https://238plutonium.github.io",
+  "http://127.0.0.1:3210",
+  "http://localhost:3210",
+  "http://127.0.0.1:5500",
+  "http://localhost:5500",
+]);
+
+type RateEntry = { count: number; resetAt: number };
+const rateByIp = new Map<string, RateEntry>();
+
+function clientIp(request: Request): string {
+  const xf = request.headers.get("x-forwarded-for");
+  if (xf) return xf.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip") || "unknown";
+}
+
+function rateLimit(ip: string): boolean {
+  const now = Date.now();
+  const cur = rateByIp.get(ip);
+  if (!cur || now >= cur.resetAt) {
+    rateByIp.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
   }
+  if (cur.count >= RATE_MAX_PER_WINDOW) return false;
+  cur.count += 1;
+  return true;
+}
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  return ALLOWED_ORIGINS.has(origin);
+}
+
+function corsHeaders(origin: string | null): HeadersInit {
+  const allow = origin && isAllowedOrigin(origin) ? origin : "https://238plutonium.github.io";
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, ngrok-skip-browser-warning",
+    "Access-Control-Allow-Headers": `Content-Type, Accept, ${SUBMIT_SECRET_HEADER}`,
     "Access-Control-Max-Age": "86400",
     "Cache-Control": "no-store",
+    Vary: "Origin",
   };
 }
 
@@ -56,9 +84,16 @@ function json(status: number, payload: Record<string, unknown>, origin: string |
   });
 }
 
+function secretsMatch(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return nodeTimingSafeEqual(ab, bb);
+}
+
 function safeRater(raw: string): string {
   const cleaned = raw.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
-  return (cleaned.slice(0, 40) || "anonymous");
+  return cleaned.slice(0, 40) || "anonymous";
 }
 
 function looksLikeCsv(csv: string): boolean {
@@ -66,13 +101,24 @@ function looksLikeCsv(csv: string): boolean {
   return /item_num/i.test(first) && /rater_id/i.test(first);
 }
 
+/** Only allow writes under evaluation/human_eval/submissions/. */
+function submissionPath(rater: string): string {
+  const ts = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const safe = safeRater(rater);
+  const rel = `${SUBMISSIONS_PREFIX}${ts}_${safe}.csv`;
+  if (!rel.startsWith(SUBMISSIONS_PREFIX) || rel.includes("..") || rel.includes("//")) {
+    throw new Error("invalid submission path");
+  }
+  return rel;
+}
+
 async function githubJson(
   token: string,
   method: string,
-  path: string,
+  apiPath: string,
   body?: unknown,
 ): Promise<{ ok: boolean; status: number; data: any }> {
-  const resp = await fetch(`https://api.github.com${path}`, {
+  const resp = await fetch(`https://api.github.com${apiPath}`, {
     method,
     headers: {
       Accept: "application/vnd.github+json",
@@ -101,16 +147,14 @@ async function commitCsv(opts: {
   scored: string;
   csv: string;
 }): Promise<{ path: string }> {
-  const ts = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const safe = safeRater(opts.rater);
-  const rel = `evaluation/human_eval/submissions/${ts}_${safe}.csv`;
-  const content = Buffer.from(opts.csv.endsWith("\n") ? opts.csv : opts.csv + "\n", "utf8").toString(
-    "base64",
-  );
+  const rel = submissionPath(opts.rater);
+  const content = Buffer.from(
+    opts.csv.endsWith("\n") ? opts.csv : opts.csv + "\n",
+    "utf8",
+  ).toString("base64");
 
-  // Create-or-update via Contents API (no local git / gh CLI).
   const put = await githubJson(opts.token, "PUT", `/repos/${opts.repo}/contents/${rel}`, {
-    message: `Add human-eval submission from ${safe}`,
+    message: `Add human-eval submission from ${safeRater(opts.rater)}`,
     content,
     branch: opts.branch,
   });
@@ -120,29 +164,14 @@ async function commitCsv(opts: {
     );
   }
 
-  // Best-effort meta sidecar + repository_dispatch (workflow must exist on default branch).
-  const metaRel = rel.replace(/\.csv$/, ".json");
-  const meta = {
-    rater: opts.rater,
-    scored: opts.scored,
-    source: "human-eval-ingest",
-    submitted_at_utc: ts,
-    path: rel,
-  };
-  await githubJson(opts.token, "PUT", `/repos/${opts.repo}/contents/${metaRel}`, {
-    message: `Add human-eval meta for ${safe}`,
-    content: Buffer.from(JSON.stringify(meta, null, 2) + "\n", "utf8").toString("base64"),
-    branch: opts.branch,
-  }).catch(() => null);
-
+  // Notify workflow with path only (no CSV replay) when possible.
   await githubJson(opts.token, "POST", `/repos/${opts.repo}/dispatches`, {
     event_type: "human-eval-submit",
     client_payload: {
       rater: opts.rater,
       scored: opts.scored,
-      csv: opts.csv.slice(0, 100_000),
-      target_ref: opts.branch,
       path: rel,
+      target_ref: opts.branch,
     },
   }).catch(() => null);
 
@@ -150,14 +179,47 @@ async function commitCsv(opts: {
 }
 
 export async function OPTIONS(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin && !isAllowedOrigin(origin)) {
+    return new Response(null, { status: 403 });
+  }
   return new Response(null, {
     status: 204,
-    headers: corsHeaders(request.headers.get("origin")),
+    headers: corsHeaders(origin),
   });
 }
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
+  // Browsers send Origin; require allowlisted origin for browser posts.
+  if (origin && !isAllowedOrigin(origin)) {
+    return json(403, { ok: false, error: "origin not allowed" }, null);
+  }
+
+  const ip = clientIp(request);
+  if (!rateLimit(ip)) {
+    return json(429, { ok: false, error: "rate limit exceeded; try again later" }, origin);
+  }
+
+  const expectedSecret = (process.env.HUMAN_EVAL_SUBMIT_SECRET || "").trim();
+  if (!expectedSecret) {
+    return json(
+      503,
+      {
+        ok: false,
+        error: "HUMAN_EVAL_SUBMIT_SECRET not configured on ingest host",
+        sample: true,
+      },
+      origin,
+    );
+  }
+  const provided =
+    (request.headers.get(SUBMIT_SECRET_HEADER) || "").trim() ||
+    (request.headers.get("X-Echo-Submit-Secret") || "").trim();
+  if (!provided || !secretsMatch(provided, expectedSecret)) {
+    return json(401, { ok: false, error: "unauthorized" }, origin);
+  }
+
   let body: Body;
   try {
     body = (await request.json()) as Body;
@@ -187,13 +249,11 @@ export async function POST(request: Request) {
   const branch = (process.env.OPENREVIEW_BRANCH || DEFAULT_BRANCH).trim();
 
   if (!token) {
-    // Local / unpublished fallback — do not pretend success.
     return json(
       503,
       {
         ok: false,
-        error:
-          "OPENREVIEW_INGEST_TOKEN not configured on ingest host (set via Cursor Secrets; never paste into chat).",
+        error: "OPENREVIEW_INGEST_TOKEN not configured on ingest host",
         sample: true,
       },
       origin,

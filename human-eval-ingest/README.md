@@ -1,27 +1,29 @@
 # ECHO human-eval durable ingest
 
-Replaces the fragile ngrok + local `gh` CLI path.
+Public `POST /api/human-eval` commits CSVs into
+`238Plutonium/openreview` under **`evaluation/human_eval/submissions/` only**
+via the GitHub Contents API (no local `gh` CLI / ngrok).
 
-`POST /api/human-eval` with JSON `{ rater, scored, csv }` commits the CSV into
-`238Plutonium/openreview` on branch `cursor/llama33-ovh-bakeoff-22b0` using the
-**GitHub Contents API** (no `gh` binary required).
+## Auth / limits
 
-## Secret
+- Shared secret header `X-Echo-Submit-Secret` (must match Cursor secret
+  `HUMAN_EVAL_SUBMIT_SECRET` and `docs/human-eval/submit-endpoint.json`)
+- Allowlisted CORS origins only (`238plutonium.github.io` + local preview)
+- Per-IP rate limit (8 / minute)
 
-Set **`OPENREVIEW_INGEST_TOKEN`** in Cursor App Secrets (Dashboard → Secrets).
-Use a fine-grained PAT with **Contents: Read and write** on `238Plutonium/openreview`.
-Never paste the token into chat or commit it.
+## Secrets (Cursor App Secrets — never paste into chat)
 
-Optional:
+| Name | Purpose |
+|---|---|
+| `OPENREVIEW_INGEST_TOKEN` | Fine-grained PAT with Contents write on openreview |
+| `HUMAN_EVAL_SUBMIT_SECRET` | Same value as `submitSecret` in `docs/human-eval/submit-endpoint.json` |
 
-- `OPENREVIEW_REPO` (default `238Plutonium/openreview`)
-- `OPENREVIEW_BRANCH` (default `cursor/llama33-ovh-bakeoff-22b0`)
+Optional: `OPENREVIEW_REPO`, `OPENREVIEW_BRANCH`.
 
 ## Local
 
 ```bash
 cd human-eval-ingest
 npm install
-npm run dev
-# POST http://127.0.0.1:3210/api/human-eval
+HUMAN_EVAL_SUBMIT_SECRET=dev OPENREVIEW_INGEST_TOKEN=… npm run dev
 ```

@@ -39,7 +39,16 @@ OPENREVIEW_REPO = os.environ.get("OPENREVIEW_REPO", "238Plutonium/openreview").s
 OPENREVIEW_BRANCH = os.environ.get(
     "OPENREVIEW_BRANCH", "cursor/llama33-ovh-bakeoff-22b0"
 ).strip()
+HUMAN_EVAL_SUBMIT_SECRET = os.environ.get("HUMAN_EVAL_SUBMIT_SECRET", "").strip()
 MAX_HEVAL_CSV_BYTES = 200_000
+_HEVAL_RATE: dict[str, tuple[int, float]] = {}
+_HEVAL_RATE_WINDOW_S = 60.0
+_HEVAL_RATE_MAX = 8
+_HEVAL_ALLOWED_ORIGINS = {
+    "https://238plutonium.github.io",
+    "http://127.0.0.1:3210",
+    "http://localhost:3210",
+}
 _MOUD_DOMAIN = re.compile(
     r"\b("
     r"moud|oud|opioid(?:s)?|opiate(?:s)?|buprenorphine|suboxone|subutex|sublocade|"
@@ -240,7 +249,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "Content-Type, Accept, ngrok-skip-browser-warning",
+            "Content-Type, Accept, X-Echo-Submit-Secret, ngrok-skip-browser-warning",
         )
         self.end_headers()
 
@@ -496,6 +505,32 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _human_eval(self):
         """Accept survey CSV and commit via GitHub Contents API (no `gh` CLI)."""
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and origin not in _HEVAL_ALLOWED_ORIGINS:
+            return self._json(403, {"ok": False, "error": "origin not allowed"})
+
+        ip = self.client_address[0] if self.client_address else "unknown"
+        now = time.time()
+        count, reset_at = _HEVAL_RATE.get(ip, (0, now + _HEVAL_RATE_WINDOW_S))
+        if now >= reset_at:
+            count, reset_at = 0, now + _HEVAL_RATE_WINDOW_S
+        if count >= _HEVAL_RATE_MAX:
+            return self._json(429, {"ok": False, "error": "rate limit exceeded; try again later"})
+        _HEVAL_RATE[ip] = (count + 1, reset_at)
+
+        if not HUMAN_EVAL_SUBMIT_SECRET:
+            return self._json(
+                503,
+                {"ok": False, "error": "HUMAN_EVAL_SUBMIT_SECRET not set on ingest host"},
+            )
+        provided = (
+            self.headers.get("X-Echo-Submit-Secret")
+            or self.headers.get("x-echo-submit-secret")
+            or ""
+        ).strip()
+        if not provided or provided != HUMAN_EVAL_SUBMIT_SECRET:
+            return self._json(401, {"ok": False, "error": "unauthorized"})
+
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_HEVAL_CSV_BYTES + 4096:
             return self._json(413, {"ok": False, "error": "payload too large"})
@@ -524,6 +559,8 @@ class Handler(SimpleHTTPRequestHandler):
         safe = safe[:40]
         ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         rel = f"evaluation/human_eval/submissions/{ts}_{safe}.csv"
+        if ".." in rel or not rel.startswith("evaluation/human_eval/submissions/"):
+            return self._json(400, {"ok": False, "error": "invalid submission path"})
         if not csv_text.endswith("\n"):
             csv_text += "\n"
 
@@ -586,7 +623,6 @@ class Handler(SimpleHTTPRequestHandler):
                     "client_payload": {
                         "rater": rater,
                         "scored": scored,
-                        "csv": csv_text[:100000],
                         "target_ref": OPENREVIEW_BRANCH,
                         "path": rel,
                     },

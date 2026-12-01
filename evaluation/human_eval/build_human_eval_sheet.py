@@ -1212,16 +1212,18 @@ def write_html(items: list[dict], path: Path) -> None:
     a.click();
     URL.revokeObjectURL(a.href);
   }}
-  async function resolveSubmitUrl() {{
+  async function resolveSubmitConfig() {{
+    const out = {{ url: (SUBMIT_URL_DEFAULT || "").trim(), submitSecret: "" }};
     try {{
       const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
       const resp = await fetch(cfgUrl, {{ cache: "no-store" }});
       if (resp.ok) {{
         const cfg = await resp.json();
-        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) return cfg.url.trim();
+        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) out.url = cfg.url.trim();
+        if (cfg && typeof cfg.submitSecret === "string") out.submitSecret = cfg.submitSecret.trim();
       }}
     }} catch (e) {{}}
-    return (SUBMIT_URL_DEFAULT || "").trim();
+    return out;
   }}
   async function submitScores() {{
     if ((document.getElementById("website").value || "").trim()) {{
@@ -1243,16 +1245,19 @@ def write_html(items: list[dict], path: Path) -> None:
     buttons.forEach(b => {{ b.disabled = true; }});
     setStatus("Submitting…", "");
     try {{
-      const SUBMIT_URL = await resolveSubmitUrl();
+      const cfg = await resolveSubmitConfig();
+      const SUBMIT_URL = cfg.url;
       if (!SUBMIT_URL) {{
         throw new Error("submit endpoint not configured — CSV downloaded");
       }}
-      const resp = await fetch(SUBMIT_URL, {{
-        method: "POST",
-        headers: {{
+      const headers = {{
           "Content-Type": "application/json",
           "Accept": "application/json"
-        }},
+      }};
+      if (cfg.submitSecret) headers["X-Echo-Submit-Secret"] = cfg.submitSecret;
+      const resp = await fetch(SUBMIT_URL, {{
+        method: "POST",
+        headers: headers,
         body: JSON.stringify({{
           rater: rater,
           scored: String(scored) + "/" + String(n),
