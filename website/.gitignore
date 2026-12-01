@@ -3,3 +3,4 @@ feedback_submissions/
 *.log
 __pycache__/
 .DS_Store
+human_eval_submissions/
