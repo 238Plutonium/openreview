@@ -518,18 +518,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(429, {"ok": False, "error": "rate limit exceeded; try again later"})
         _HEVAL_RATE[ip] = (count + 1, reset_at)
 
-        if not HUMAN_EVAL_SUBMIT_SECRET:
-            return self._json(
-                503,
-                {"ok": False, "error": "HUMAN_EVAL_SUBMIT_SECRET not set on ingest host"},
-            )
-        provided = (
-            self.headers.get("X-Echo-Submit-Secret")
-            or self.headers.get("x-echo-submit-secret")
-            or ""
-        ).strip()
-        if not provided or provided != HUMAN_EVAL_SUBMIT_SECRET:
-            return self._json(401, {"ok": False, "error": "unauthorized"})
+        # Optional shared secret (only enforced when HUMAN_EVAL_SUBMIT_SECRET is set).
+        if HUMAN_EVAL_SUBMIT_SECRET:
+            provided = (
+                self.headers.get("X-Echo-Submit-Secret")
+                or self.headers.get("x-echo-submit-secret")
+                or ""
+            ).strip()
+            if not provided or provided != HUMAN_EVAL_SUBMIT_SECRET:
+                return self._json(401, {"ok": False, "error": "unauthorized"})
 
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_HEVAL_CSV_BYTES + 4096:

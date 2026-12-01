@@ -1,16 +1,17 @@
 # Human-eval score submissions
 
-CSV files written here when a rater clicks **Submit scores** on the public survey.
+CSV files for rater scores (M=25).
 
-## Ingest path (durable)
+## How raters submit
 
-Public sheet → durable `POST …/api/human-eval` (Cursor-hosted ingest or website server) →
-**GitHub Contents API** commit into this folder (no local `gh` CLI, no ngrok required).
+1. Open the public sheet: https://238plutonium.github.io/openreview/human-eval/
+2. Click **Submit scores** → FormSubmit emails the team (`qxl5189@psu.edu`) with the CSV payload.
+3. **Download CSV copy** always works locally (also auto-downloads if submit fails).
 
-Runtime endpoint URL is configured in `docs/human-eval/submit-endpoint.json` (read by the sheet).
+## Landing CSVs in this folder (Actions)
 
-Fallback: **Download CSV copy** (client-side; always works) and send to the team or open a
-GitHub issue titled `ECHO-AI human eval scores…` (Actions ingest workflow).
+Open a GitHub issue titled **`ECHO-AI human eval scores …`** whose body includes a fenced `csv` block.
+Workflow: `.github/workflows/human-eval-ingest.yml` commits the CSV here.
 
 ## Identity notes
 

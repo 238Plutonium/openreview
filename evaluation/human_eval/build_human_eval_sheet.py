@@ -32,11 +32,12 @@ ABSTRACT_CACHE = ROOT / "citation_faithfulness" / "abstract_cache.json"
 
 TARGET_N = 25
 MIN_FILL_SCORE = 8
-# Durable ingest (GitHub Contents API; no local `gh` CLI / ngrok).
-# Override with HUMAN_EVAL_SUBMIT_URL; sheet also reads docs/human-eval/submit-endpoint.json at runtime.
+# FormSubmit ajax (simple path; no Cursor app / ngrok / local gh).
+# Override with HUMAN_EVAL_SUBMIT_URL; sheet also reads docs/human-eval/submit-endpoint.json.
+_FORMSUBMIT_EMAIL = os.environ.get("HUMAN_EVAL_FORMSUBMIT_EMAIL", "qxl5189@psu.edu")
 SUBMIT_URL = os.environ.get(
     "HUMAN_EVAL_SUBMIT_URL",
-    "",  # prefer submit-endpoint.json on Pages; empty → CSV download fallback
+    f"https://formsubmit.co/ajax/{_FORMSUBMIT_EMAIL}",
 )
 # Curated ECHO packet: only items a MOUD expert can judge from attached text.
 # Dropped: qa 3 HIV lit; 12 wrong-topic “K” abstracts; 15 disclosures;
@@ -1124,7 +1125,7 @@ def write_html(items: list[dict], path: Path) -> None:
   <h2>Welcome — thank you for helping</h2>
   <p>We are the <b>ECHO-AI research team at Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) tele-mentoring. ECHO-AI is an educational meeting assistant that answers questions during Zoom ECHO sessions (slides, recent discussion, prior sessions, and PubMed).</p>
   <p><b>Purpose of this survey.</b> We would like your expert judgment on how good a sample of archived ECHO-AI answers are for real MOUD ECHO teaching. Your ratings help us understand answer quality on five dimensions and improve the system for facilitators and clinicians. This is educational research support—not a clinical trial, and not a request to prescribe or diagnose.</p>
-  <p>There are <b>{n} questions</b>. For each one, please read the question, any meeting notes and PubMed abstracts, then the bot’s answer. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). Your ratings are saved into our <b>openreview</b> GitHub repository. You can also download a CSV copy for your records. We are grateful for your time.</p>
+  <p>There are <b>{n} questions</b>. For each one, please read the question, any meeting notes and PubMed abstracts, then the bot’s answer. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). Click <b>Submit scores</b> to send your ratings to the research team. You can also download a CSV copy for your records. We are grateful for your time.</p>
 </div>
 <div class="howto">
   <p><b>How to complete each item:</b> click one score per row, optionally add tags and notes. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings). This survey does not include screenshots.</p>
@@ -1152,6 +1153,17 @@ def write_html(items: list[dict], path: Path) -> None:
   const dims = ["factual", "grounding", "evidence", "safety", "usability"];
   const n = {n};
   const SUBMIT_URL_DEFAULT = {json.dumps(submit_endpoint)};
+  async function resolveSubmitUrl() {{
+    try {{
+      const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
+      const resp = await fetch(cfgUrl, {{ cache: "no-store" }});
+      if (resp.ok) {{
+        const cfg = await resp.json();
+        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) return cfg.url.trim();
+      }}
+    }} catch (e) {{}}
+    return SUBMIT_URL_DEFAULT;
+  }}
   function val(name) {{
     const el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -1212,19 +1224,6 @@ def write_html(items: list[dict], path: Path) -> None:
     a.click();
     URL.revokeObjectURL(a.href);
   }}
-  async function resolveSubmitConfig() {{
-    const out = {{ url: (SUBMIT_URL_DEFAULT || "").trim(), submitSecret: "" }};
-    try {{
-      const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
-      const resp = await fetch(cfgUrl, {{ cache: "no-store" }});
-      if (resp.ok) {{
-        const cfg = await resp.json();
-        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) out.url = cfg.url.trim();
-        if (cfg && typeof cfg.submitSecret === "string") out.submitSecret = cfg.submitSecret.trim();
-      }}
-    }} catch (e) {{}}
-    return out;
-  }}
   async function submitScores() {{
     if ((document.getElementById("website").value || "").trim()) {{
       setStatus("Submission blocked.", "err");
@@ -1245,31 +1244,29 @@ def write_html(items: list[dict], path: Path) -> None:
     buttons.forEach(b => {{ b.disabled = true; }});
     setStatus("Submitting…", "");
     try {{
-      const cfg = await resolveSubmitConfig();
-      const SUBMIT_URL = cfg.url;
-      if (!SUBMIT_URL) {{
-        throw new Error("submit endpoint not configured — CSV downloaded");
-      }}
-      const headers = {{
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-      }};
-      if (cfg.submitSecret) headers["X-Echo-Submit-Secret"] = cfg.submitSecret;
+      const SUBMIT_URL = await resolveSubmitUrl();
       const resp = await fetch(SUBMIT_URL, {{
         method: "POST",
-        headers: headers,
+        headers: {{
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        }},
         body: JSON.stringify({{
+          _subject: "ECHO-AI human eval scores " + rater,
+          _template: "table",
+          _captcha: "false",
           rater: rater,
           scored: String(scored) + "/" + String(n),
-          csv: csv
+          csv: csv,
+          message: "For Actions ingest, open a GitHub issue titled ECHO-AI human eval scores with:\\n\\n```csv\\n" + csv + "\\n```"
         }})
       }});
       const data = await resp.json().catch(function () {{ return {{}}; }});
-      if (!resp.ok || !data.ok) {{
-        throw new Error((data && data.error) || ("HTTP " + resp.status));
+      const ok = resp.ok && (data.ok === true || data.success || !data.error);
+      if (!ok) {{
+        throw new Error((data && (data.error || data.message)) || ("HTTP " + resp.status));
       }}
-      const where = data.path ? (" Saved as " + data.path + " in openreview.") : "";
-      setStatus("Submitted — thank you!" + where + " You can still download a CSV copy if you want.", "ok");
+      setStatus("Submitted — thank you! You can still download a CSV copy if you want.", "ok");
     }} catch (err) {{
       setStatus("Submit failed (" + (err && err.message ? err.message : "network") + "). Please use Download CSV copy and send it to the team.", "err");
       downloadCsv();
