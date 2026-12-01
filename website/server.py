@@ -32,13 +32,65 @@ WEB_MOUD_BIAS = os.environ.get("ECHO_WEB_MOUD_BIAS", "0").strip() in {
 FEEDBACK_DIR = ROOT / "feedback_submissions"
 HUMAN_EVAL_DIR = ROOT / "human_eval_submissions"
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+# PSU bot tree often holds GitHub / ngrok secrets the website process needs.
+BOT_DIR = Path(
+    os.environ.get("ECHO_BOT_DIR", "/home/ugrads/qxl5189/echo_merge_nested")
+).expanduser()
+_BOT_ENV_KEYS = (
+    "OPENREVIEW_INGEST_TOKEN",
+    "GITHUB_TOKEN",
+    "GH_TOKEN",
+    "OPENREVIEW_REPO",
+    "OPENREVIEW_BRANCH",
+    "HUMAN_EVAL_SUBMIT_SECRET",
+)
+
+
+def _load_bot_env_file(path: Path) -> None:
+    """Best-effort KEY=VALUE loader; does not override existing process env."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        key = key.strip()
+        if key not in _BOT_ENV_KEYS:
+            continue
+        if os.environ.get(key, "").strip():
+            continue
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "'\"":
+            val = val[1:-1]
+        if val:
+            os.environ[key] = val
+
+
+def _resolve_ingest_token() -> str:
+    """Prefer process env; else source bot .env once for Contents API fallback."""
+    token = (
+        os.environ.get("OPENREVIEW_INGEST_TOKEN")
+        or os.environ.get("GITHUB_TOKEN")
+        or os.environ.get("GH_TOKEN")
+        or ""
+    ).strip()
+    if token:
+        return token
+    _load_bot_env_file(BOT_DIR / ".env")
+    _load_bot_env_file(ROOT / ".env")
+    return (
+        os.environ.get("OPENREVIEW_INGEST_TOKEN")
+        or os.environ.get("GITHUB_TOKEN")
+        or os.environ.get("GH_TOKEN")
+        or ""
+    ).strip()
+
+
 # Human-eval CSV ingest → openreview repo (prefer local `gh`, else Contents API token).
-OPENREVIEW_INGEST_TOKEN = (
-    os.environ.get("OPENREVIEW_INGEST_TOKEN")
-    or os.environ.get("GITHUB_TOKEN")
-    or os.environ.get("GH_TOKEN")
-    or ""
-).strip()
+OPENREVIEW_INGEST_TOKEN = _resolve_ingest_token()
 OPENREVIEW_REPO = os.environ.get("OPENREVIEW_REPO", "238Plutonium/openreview").strip()
 OPENREVIEW_BRANCH = os.environ.get("OPENREVIEW_BRANCH", "main").strip()
 HUMAN_EVAL_SUBMIT_SECRET = os.environ.get("HUMAN_EVAL_SUBMIT_SECRET", "").strip()
@@ -616,14 +668,15 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 last_err = str(exc)
 
-        if OPENREVIEW_INGEST_TOKEN:
+        ingest_token = _resolve_ingest_token()
+        if ingest_token:
             req = urllib.request.Request(
                 f"https://api.github.com/{api_path}",
                 data=json.dumps(commit_body).encode("utf-8"),
                 method="PUT",
                 headers={
                     "Accept": "application/vnd.github+json",
-                    "Authorization": f"Bearer {OPENREVIEW_INGEST_TOKEN}",
+                    "Authorization": f"Bearer {ingest_token}",
                     "X-GitHub-Api-Version": "2022-11-28",
                     "Content-Type": "application/json",
                     "User-Agent": "echo-human-eval-ingest",

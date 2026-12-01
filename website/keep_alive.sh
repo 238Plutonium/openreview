@@ -17,6 +17,14 @@ ensure_website() {
   fuser -k "${PORT}/tcp" >/dev/null 2>&1 || true
   sleep 0.5
   cd "$WEB_DIR" || return 1
+  # Pull GitHub ingest tokens from bot .env when present (Contents API fallback).
+  # shellcheck disable=SC1090
+  set -a
+  if [[ -f "$BOT_DIR/.env" ]]; then
+    # shellcheck disable=SC1091
+    source <(grep -E '^(OPENREVIEW_INGEST_TOKEN|GITHUB_TOKEN|GH_TOKEN|OPENREVIEW_REPO|OPENREVIEW_BRANCH|HUMAN_EVAL_SUBMIT_SECRET)=' "$BOT_DIR/.env" || true)
+  fi
+  set +a
   nohup env PORT="$PORT" ECHO_API_BASE=http://127.0.0.1:3000 python3 -u server.py >>website.log 2>&1 </dev/null &
   echo $! >"$WEB_DIR/.website.pid"
   sleep 1.5
