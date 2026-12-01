@@ -1,4 +1,4 @@
 {
-  "url": "",
-  "note": "Set url to the durable ingest POST endpoint (…/api/human-eval). Uses GitHub Contents API; no local gh CLI."
+  "url": "https://echo-human-eval.apps.grok.bot/api/human-eval",
+  "note": "Durable Cursor-hosted ingest (GitHub Contents API; no local gh). Publish app as Public and set OPENREVIEW_INGEST_TOKEN."
 }
