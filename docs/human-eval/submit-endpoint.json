@@ -1,5 +1,5 @@
 {
-  "provider": "tunnel",
-  "url": "https://gerald-belly-knowing-pod.trycloudflare.com/api/human-eval",
-  "note": "Interim public tunnel to cloud-agent ingest (FormSubmit removed). Swap back to https://chive-shrouded-gag.ngrok-free.dev/api/human-eval once NGROK_AUTHTOKEN is available or PSU host redeploys website/server.py with gh/Contents-API fallback. POST JSON {rater, scored, csv}."
+  "provider": "ngrok",
+  "url": "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval",
+  "note": "Form posts JSON {rater, scored, csv} to the reserved ngrok website ingest; server commits into evaluation/human_eval/submissions/. CSV download remains as backup."
 }
