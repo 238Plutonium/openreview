@@ -735,7 +735,7 @@
 (function () {
 const dims = ["factual", "grounding", "evidence", "safety", "usability"];
   const n = 25;
-  const SUBMIT_URL_DEFAULT = "https://formsubmit.co/ajax/qxl5189@psu.edu";
+  const SUBMIT_URL_DEFAULT = "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval";
   async function resolveSubmitUrl() {
     try {
       const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
@@ -832,25 +832,21 @@ const dims = ["factual", "grounding", "evidence", "safety", "usability"];
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Accept": "application/json"
+          "Accept": "application/json",
+          "ngrok-skip-browser-warning": "1"
         },
         body: JSON.stringify({
-          _subject: "ECHO-AI human eval scores " + rater,
-          _template: "table",
-          _captcha: "false",
           rater: rater,
           scored: String(scored) + "/" + String(n),
-          csv: csv,
-          message: "Paste into a GitHub issue titled ECHO-AI human eval scores for Actions ingest:\\n\\n```csv\\n" + csv + "\\n```"
+          csv: csv
         })
       });
       const data = await resp.json().catch(function () { return {}; });
-      // FormSubmit returns {success: "..."} ; our old API returned {ok: true}
-      const ok = resp.ok && (data.ok === true || data.success || data.message === "Form submitted successfully" || !data.error);
-      if (!ok) {
-        throw new Error((data && (data.error || data.message)) || ("HTTP " + resp.status));
+      if (!resp.ok || !data.ok) {
+        throw new Error((data && data.error) || ("HTTP " + resp.status));
       }
-      setStatus("Submitted — thank you! You can still download a CSV copy if you want.", "ok");
+      const where = data.path ? (" Saved as " + data.path + " in openreview.") : "";
+      setStatus("Submitted — thank you!" + where + " You can still download a CSV copy if you want.", "ok");
     } catch (err) {
       setStatus("Submit failed (" + (err && err.message ? err.message : "network") + "). Please use Download CSV copy and send it to the team.", "err");
       downloadCsv();

@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
+import shutil
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -27,7 +30,27 @@ WEB_MOUD_BIAS = os.environ.get("ECHO_WEB_MOUD_BIAS", "0").strip() in {
     "yes",
 }
 FEEDBACK_DIR = ROOT / "feedback_submissions"
+HUMAN_EVAL_DIR = ROOT / "human_eval_submissions"
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+# Human-eval CSV ingest → openreview repo (prefer local `gh`, else Contents API token).
+OPENREVIEW_INGEST_TOKEN = (
+    os.environ.get("OPENREVIEW_INGEST_TOKEN")
+    or os.environ.get("GITHUB_TOKEN")
+    or os.environ.get("GH_TOKEN")
+    or ""
+).strip()
+OPENREVIEW_REPO = os.environ.get("OPENREVIEW_REPO", "238Plutonium/openreview").strip()
+OPENREVIEW_BRANCH = os.environ.get("OPENREVIEW_BRANCH", "main").strip()
+HUMAN_EVAL_SUBMIT_SECRET = os.environ.get("HUMAN_EVAL_SUBMIT_SECRET", "").strip()
+MAX_HEVAL_CSV_BYTES = 200_000
+_HEVAL_RATE: dict[str, tuple[int, float]] = {}
+_HEVAL_RATE_WINDOW_S = 60.0
+_HEVAL_RATE_MAX = 8
+_HEVAL_ALLOWED_ORIGINS = {
+    "https://238plutonium.github.io",
+    "http://127.0.0.1:3210",
+    "http://localhost:3210",
+}
 _MOUD_DOMAIN = re.compile(
     r"\b("
     r"moud|oud|opioid(?:s)?|opiate(?:s)?|buprenorphine|suboxone|subutex|sublocade|"
@@ -226,7 +249,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Accept, X-Echo-Submit-Secret, ngrok-skip-browser-warning",
+        )
         self.end_headers()
 
     def do_GET(self):
@@ -276,6 +302,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._proxy_echo(method="POST")
         if path == "/api/ask":
             return self._ask()
+        if path == "/api/human-eval":
+            return self._human_eval()
         if path == "/api/feedback":
             # Disabled on the public reviewer surface.
             self.send_error(404, "Not Found")
@@ -476,6 +504,162 @@ class Handler(SimpleHTTPRequestHandler):
             json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         return self._json(200, {"ok": True, "id": sid, "saved": out_path.name})
+
+    def _human_eval(self):
+        """Accept survey CSV and commit into openreview (ngrok /api/human-eval path).
+
+        Prefer local `gh`. If `gh` is missing or fails, fall back to the GitHub
+        Contents API when a token is set. Always write a local copy first.
+        """
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin and origin not in _HEVAL_ALLOWED_ORIGINS:
+            return self._json(403, {"ok": False, "error": "origin not allowed"})
+
+        ip = self.client_address[0] if self.client_address else "unknown"
+        now = time.time()
+        count, reset_at = _HEVAL_RATE.get(ip, (0, now + _HEVAL_RATE_WINDOW_S))
+        if now >= reset_at:
+            count, reset_at = 0, now + _HEVAL_RATE_WINDOW_S
+        if count >= _HEVAL_RATE_MAX:
+            return self._json(429, {"ok": False, "error": "rate limit exceeded; try again later"})
+        _HEVAL_RATE[ip] = (count + 1, reset_at)
+
+        if HUMAN_EVAL_SUBMIT_SECRET:
+            provided = (
+                self.headers.get("X-Echo-Submit-Secret")
+                or self.headers.get("x-echo-submit-secret")
+                or ""
+            ).strip()
+            if not provided or provided != HUMAN_EVAL_SUBMIT_SECRET:
+                return self._json(401, {"ok": False, "error": "unauthorized"})
+
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > MAX_HEVAL_CSV_BYTES + 4096:
+            return self._json(413, {"ok": False, "error": "payload too large"})
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except json.JSONDecodeError:
+            return self._json(400, {"ok": False, "error": "invalid JSON"})
+        if not isinstance(payload, dict):
+            return self._json(400, {"ok": False, "error": "expected object"})
+        if str(payload.get("website") or "").strip():
+            return self._json(400, {"ok": False, "error": "Submission blocked."})
+
+        csv_text = str(payload.get("csv") or "").strip()
+        if not csv_text:
+            return self._json(400, {"ok": False, "error": "scores csv required"})
+        if len(csv_text.encode("utf-8")) > MAX_HEVAL_CSV_BYTES:
+            return self._json(413, {"ok": False, "error": "csv too large"})
+        header = next((ln for ln in csv_text.splitlines() if ln.strip()), "")
+        if "item_num" not in header or "rater_id" not in header:
+            return self._json(400, {"ok": False, "error": "csv missing expected header"})
+
+        rater = str(payload.get("rater") or "anonymous").strip()[:80] or "anonymous"
+        scored = str(payload.get("scored") or "").strip()[:32]
+        safe = _SAFE_NAME.sub("_", rater).strip("._-") or "anonymous"
+        safe = safe[:40]
+        ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        fname = f"{ts}_{safe}.csv"
+        rel = f"evaluation/human_eval/submissions/{fname}"
+        if ".." in rel or not rel.startswith("evaluation/human_eval/submissions/"):
+            return self._json(400, {"ok": False, "error": "invalid submission path"})
+        if not csv_text.endswith("\n"):
+            csv_text += "\n"
+
+        HUMAN_EVAL_DIR.mkdir(parents=True, exist_ok=True)
+        local_path = HUMAN_EVAL_DIR / fname
+        local_path.write_text(csv_text, encoding="utf-8")
+        saved_local = local_path.name
+
+        commit_body = {
+            "message": f"Add human-eval submission from {safe}",
+            "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
+            "branch": OPENREVIEW_BRANCH,
+        }
+        api_path = f"repos/{OPENREVIEW_REPO}/contents/{rel}"
+        last_err = ""
+
+        gh_bin = shutil.which("gh")
+        if gh_bin:
+            try:
+                proc = subprocess.run(
+                    [
+                        gh_bin,
+                        "api",
+                        "--method",
+                        "PUT",
+                        api_path,
+                        "--input",
+                        "-",
+                    ],
+                    input=json.dumps(commit_body),
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    check=False,
+                )
+                if proc.returncode == 0:
+                    return self._json(
+                        200,
+                        {
+                            "ok": True,
+                            "path": rel,
+                            "branch": OPENREVIEW_BRANCH,
+                            "repo": OPENREVIEW_REPO,
+                            "scored": scored,
+                            "via": "gh",
+                            "saved_local": saved_local,
+                        },
+                    )
+                last_err = (proc.stderr or proc.stdout or "gh api failed").strip()[:300]
+            except Exception as exc:  # noqa: BLE001
+                last_err = str(exc)
+
+        if OPENREVIEW_INGEST_TOKEN:
+            req = urllib.request.Request(
+                f"https://api.github.com/{api_path}",
+                data=json.dumps(commit_body).encode("utf-8"),
+                method="PUT",
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "Authorization": f"Bearer {OPENREVIEW_INGEST_TOKEN}",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                    "Content-Type": "application/json",
+                    "User-Agent": "echo-human-eval-ingest",
+                },
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    _ = resp.read()
+                return self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "path": rel,
+                        "branch": OPENREVIEW_BRANCH,
+                        "repo": OPENREVIEW_REPO,
+                        "scored": scored,
+                        "via": "contents_api",
+                        "saved_local": saved_local,
+                    },
+                )
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                last_err = f"GitHub Contents API {exc.code}: {err_body}"
+            except Exception as exc:  # noqa: BLE001
+                last_err = str(exc)
+
+        if not last_err:
+            last_err = "[Errno 2] No such file or directory: 'gh'"
+        return self._json(
+            500,
+            {
+                "ok": False,
+                "error": f"repo commit failed: {last_err}",
+                "saved_local": saved_local,
+            },
+        )
 
     def log_message(self, fmt: str, *args):
         sys_stderr = __import__("sys").stderr
