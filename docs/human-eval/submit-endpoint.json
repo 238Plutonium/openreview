@@ -1,0 +1,5 @@
+{
+  "provider": "formsubmit",
+  "url": "https://formsubmit.co/ajax/qxl5189@psu.edu",
+  "note": "FormSubmit emails scores to the team. CSV download remains as backup. Optional: open a GitHub issue titled 'ECHO-AI human eval scores…' with a csv code fence for Actions ingest."
+}
