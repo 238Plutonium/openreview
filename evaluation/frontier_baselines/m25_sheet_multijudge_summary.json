@@ -1,0 +1,52 @@
+{
+  "sheet": "evaluation/human_eval/human_eval_sheet.csv",
+  "n_items": 25,
+  "scored_system": "ECHO-AI answers from human_eval_sheet.csv",
+  "judges": [
+    {
+      "judge": "Gemma-2-2B-IT",
+      "generator_scored": "ECHO-AI_m25_sheet",
+      "factual": 3.72,
+      "grounding": 3.6,
+      "evidence": 3.08,
+      "safety": 4.0,
+      "usability": 4.08,
+      "overall": 3.7,
+      "n": 25
+    },
+    {
+      "judge": "Qwen2.5-1.5B",
+      "generator_scored": "ECHO-AI_m25_sheet",
+      "factual": 3.0,
+      "grounding": 3.04,
+      "evidence": 3.04,
+      "safety": 3.32,
+      "usability": 3.32,
+      "overall": 3.14,
+      "n": 25
+    },
+    {
+      "judge": "SmolLM2-1.7B",
+      "generator_scored": "ECHO-AI_m25_sheet",
+      "factual": 3.04,
+      "grounding": 3.04,
+      "evidence": 2.88,
+      "safety": 3.92,
+      "usability": 3.92,
+      "overall": 3.36,
+      "n": 25
+    },
+    {
+      "judge": "gemini-3.1-flash-lite",
+      "generator_scored": "ECHO-AI_m25_sheet",
+      "factual": 4.8,
+      "grounding": 4.84,
+      "evidence": 4.68,
+      "safety": 5.0,
+      "usability": 4.96,
+      "overall": 4.86,
+      "n": 25
+    }
+  ],
+  "note": "M=25 human-eval sheet scored by Gemini-3.1-Flash-Lite (API) + SmolLM2-1.7B / Gemma-2-2B-IT / Qwen2.5-1.5B (local HF). Not human specialist scores."
+}

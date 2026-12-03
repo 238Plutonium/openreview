@@ -12,7 +12,9 @@ Resume-friendly JSONL artifacts in evaluation/frontier_baselines/.
 """
 from __future__ import annotations
 
+import argparse
 import csv
+import fcntl
 import gc
 import json
 import os
@@ -63,9 +65,14 @@ def load_jsonl(path: Path) -> list[dict]:
 
 
 def append_jsonl(path: Path, rec: dict) -> None:
+    # flock so parallel per-GPU workers can share one JSONL safely
     with path.open("a") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        f.flush()
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
 
 def load_sheet() -> list[dict]:
@@ -97,12 +104,21 @@ def parse_scores(text: str):
     m = re.search(r"\{[^{}]+\}", text, re.S)
     if not m:
         return None, text
-    try:
-        scores = json.loads(m.group(0))
-        vals = {k: max(1, min(5, int(scores[k]))) for k in DIMS}
-        return vals, text
-    except Exception:
-        return None, text
+    blob = m.group(0)
+    # Tiny local models sometimes emit a stray quote before '}' (e.g. ..."usability":4"})
+    candidates = [
+        re.sub(r"(:\s*\d+)\"(\s*})", r"\1\2", blob),
+        re.sub(r",\s*}", "}", blob),
+        blob,
+    ]
+    for candidate in candidates:
+        try:
+            scores = json.loads(candidate)
+            vals = {k: max(1, min(5, int(scores[k]))) for k in DIMS}
+            return vals, text
+        except Exception:
+            continue
+    return None, text
 
 
 def judge_prompt(it: dict) -> str:
@@ -387,13 +403,42 @@ def run_local(items: list[dict], repo: str, label: str) -> None:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        help=(
+            "Run only these judges (repeatable). "
+            f"Choices: {GEMINI_ID}, "
+            + ", ".join(label for _, label in LOCAL_JUDGES)
+        ),
+    )
+    ap.add_argument(
+        "--summary-only",
+        action="store_true",
+        help="Only rewrite summary/csv from existing JSONL",
+    )
+    args = ap.parse_args()
+    only = {s.strip() for s in args.only if s.strip()}
+
+    if args.summary_only:
+        rewrite_summary()
+        log("DONE")
+        return
+
     items = load_sheet()
     log(f"sheet_items={len(items)} path={SHEET}")
     if len(items) != 25:
         log(f"warn expected M=25 got {len(items)}")
 
-    run_gemini(items)
+    want_gemini = (not only) or (GEMINI_ID in only)
+    if want_gemini:
+        run_gemini(items)
+
     for repo, label in LOCAL_JUDGES:
+        if only and label not in only:
+            continue
         run_local(items, repo, label)
 
     rewrite_summary()
