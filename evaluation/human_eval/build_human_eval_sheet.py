@@ -32,12 +32,10 @@ ABSTRACT_CACHE = ROOT / "citation_faithfulness" / "abstract_cache.json"
 
 TARGET_N = 25
 MIN_FILL_SCORE = 8
-# FormSubmit ajax (simple path; no Cursor app / ngrok / local gh).
-# Override with HUMAN_EVAL_SUBMIT_URL; sheet also reads docs/human-eval/submit-endpoint.json.
-_FORMSUBMIT_EMAIL = os.environ.get("HUMAN_EVAL_FORMSUBMIT_EMAIL", "qxl5189@psu.edu")
+# Public HTTPS ingest (echo-ai-website via ngrok) → commits CSV into openreview repo.
 SUBMIT_URL = os.environ.get(
     "HUMAN_EVAL_SUBMIT_URL",
-    f"https://formsubmit.co/ajax/{_FORMSUBMIT_EMAIL}",
+    "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval",
 )
 # Curated ECHO packet: only items a MOUD expert can judge from attached text.
 # Dropped: qa 3 HIV lit; 12 wrong-topic “K” abstracts; 15 disclosures;
@@ -1152,18 +1150,7 @@ def write_html(items: list[dict], path: Path) -> None:
 (function () {{
   const dims = ["factual", "grounding", "evidence", "safety", "usability"];
   const n = {n};
-  const SUBMIT_URL_DEFAULT = {json.dumps(submit_endpoint)};
-  async function resolveSubmitUrl() {{
-    try {{
-      const cfgUrl = new URL("submit-endpoint.json", window.location.href).href;
-      const resp = await fetch(cfgUrl, {{ cache: "no-store" }});
-      if (resp.ok) {{
-        const cfg = await resp.json();
-        if (cfg && typeof cfg.url === "string" && cfg.url.trim()) return cfg.url.trim();
-      }}
-    }} catch (e) {{}}
-    return SUBMIT_URL_DEFAULT;
-  }}
+  const SUBMIT_URL = {json.dumps(submit_endpoint)};
   function val(name) {{
     const el = document.querySelector('input[name="' + name + '"]:checked');
     return el ? el.value : "";
@@ -1244,29 +1231,25 @@ def write_html(items: list[dict], path: Path) -> None:
     buttons.forEach(b => {{ b.disabled = true; }});
     setStatus("Submitting…", "");
     try {{
-      const SUBMIT_URL = await resolveSubmitUrl();
       const resp = await fetch(SUBMIT_URL, {{
         method: "POST",
         headers: {{
           "Content-Type": "application/json",
-          "Accept": "application/json"
+          "Accept": "application/json",
+          "ngrok-skip-browser-warning": "1"
         }},
         body: JSON.stringify({{
-          _subject: "ECHO-AI human eval scores " + rater,
-          _template: "table",
-          _captcha: "false",
           rater: rater,
           scored: String(scored) + "/" + String(n),
-          csv: csv,
-          message: "For Actions ingest, open a GitHub issue titled ECHO-AI human eval scores with:\\n\\n```csv\\n" + csv + "\\n```"
+          csv: csv
         }})
       }});
       const data = await resp.json().catch(function () {{ return {{}}; }});
-      const ok = resp.ok && (data.ok === true || data.success || !data.error);
-      if (!ok) {{
-        throw new Error((data && (data.error || data.message)) || ("HTTP " + resp.status));
+      if (!resp.ok || !data.ok) {{
+        throw new Error((data && data.error) || ("HTTP " + resp.status));
       }}
-      setStatus("Submitted — thank you! You can still download a CSV copy if you want.", "ok");
+      const where = data.path ? (" Saved as " + data.path + " in openreview.") : "";
+      setStatus("Submitted — thank you!" + where + " You can still download a CSV copy if you want.", "ok");
     }} catch (err) {{
       setStatus("Submit failed (" + (err && err.message ? err.message : "network") + "). Please use Download CSV copy and send it to the team.", "err");
       downloadCsv();

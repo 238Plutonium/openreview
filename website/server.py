@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
+import shutil
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -27,8 +30,9 @@ WEB_MOUD_BIAS = os.environ.get("ECHO_WEB_MOUD_BIAS", "0").strip() in {
     "yes",
 }
 FEEDBACK_DIR = ROOT / "feedback_submissions"
+HUMAN_EVAL_DIR = ROOT / "human_eval_submissions"
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
-# Human-eval CSV ingest → GitHub Contents API (no local `gh` CLI).
+# Human-eval CSV ingest → openreview repo (prefer local `gh`, else Contents API token).
 OPENREVIEW_INGEST_TOKEN = (
     os.environ.get("OPENREVIEW_INGEST_TOKEN")
     or os.environ.get("GITHUB_TOKEN")
@@ -504,7 +508,12 @@ class Handler(SimpleHTTPRequestHandler):
         return self._json(200, {"ok": True, "id": sid, "saved": out_path.name})
 
     def _human_eval(self):
-        """Accept survey CSV and commit via GitHub Contents API (no `gh` CLI)."""
+        """Accept survey CSV and commit into openreview (original repo-submit path).
+
+        Prefer local `gh` (how the PSU host originally committed). If `gh` is
+        missing, fall back to the GitHub Contents API when a token is set.
+        Always write a local copy first so failed commits are recoverable.
+        """
         origin = (self.headers.get("Origin") or "").strip()
         if origin and origin not in _HEVAL_ALLOWED_ORIGINS:
             return self._json(403, {"ok": False, "error": "origin not allowed"})
@@ -555,80 +564,83 @@ class Handler(SimpleHTTPRequestHandler):
         safe = _SAFE_NAME.sub("_", rater).strip("._-") or "anonymous"
         safe = safe[:40]
         ts = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        rel = f"evaluation/human_eval/submissions/{ts}_{safe}.csv"
+        fname = f"{ts}_{safe}.csv"
+        rel = f"evaluation/human_eval/submissions/{fname}"
         if ".." in rel or not rel.startswith("evaluation/human_eval/submissions/"):
             return self._json(400, {"ok": False, "error": "invalid submission path"})
         if not csv_text.endswith("\n"):
             csv_text += "\n"
 
-        if not OPENREVIEW_INGEST_TOKEN:
-            return self._json(
-                503,
-                {
-                    "ok": False,
-                    "error": (
-                        "OPENREVIEW_INGEST_TOKEN not set on ingest host "
-                        "(GitHub Contents API; do not use local gh CLI)."
-                    ),
-                },
-            )
+        HUMAN_EVAL_DIR.mkdir(parents=True, exist_ok=True)
+        local_path = HUMAN_EVAL_DIR / fname
+        local_path.write_text(csv_text, encoding="utf-8")
+        saved_local = local_path.name
 
-        import base64
+        commit_body = {
+            "message": f"Add human-eval submission from {safe}",
+            "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
+            "branch": OPENREVIEW_BRANCH,
+        }
+        api_path = f"repos/{OPENREVIEW_REPO}/contents/{rel}"
 
-        body = json.dumps(
-            {
-                "message": f"Add human-eval submission from {safe}",
-                "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
-                "branch": OPENREVIEW_BRANCH,
-            }
-        ).encode("utf-8")
-        url = f"https://api.github.com/repos/{OPENREVIEW_REPO}/contents/{rel}"
-        req = urllib.request.Request(
-            url,
-            data=body,
-            method="PUT",
-            headers={
-                "Accept": "application/vnd.github+json",
-                "Authorization": f"Bearer {OPENREVIEW_INGEST_TOKEN}",
-                "X-GitHub-Api-Version": "2022-11-28",
-                "Content-Type": "application/json",
-                "User-Agent": "echo-human-eval-ingest",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                _ = resp.read()
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")[:300]
-            return self._json(
-                500,
-                {
-                    "ok": False,
-                    "error": f"repo commit failed: GitHub Contents API {exc.code}: {err_body}",
-                },
-            )
-        except Exception as exc:  # noqa: BLE001
-            return self._json(
-                500, {"ok": False, "error": f"repo commit failed: {exc}"}
-            )
-
-        # Best-effort repository_dispatch for the Actions ingest workflow.
-        try:
-            dispatch = json.dumps(
-                {
-                    "event_type": "human-eval-submit",
-                    "client_payload": {
-                        "rater": rater,
-                        "scored": scored,
-                        "target_ref": OPENREVIEW_BRANCH,
-                        "path": rel,
+        # 1) Original path: local `gh` CLI.
+        gh_bin = shutil.which("gh")
+        if gh_bin:
+            try:
+                proc = subprocess.run(
+                    [
+                        gh_bin,
+                        "api",
+                        "--method",
+                        "PUT",
+                        api_path,
+                        "--input",
+                        "-",
+                    ],
+                    input=json.dumps(commit_body),
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    check=False,
+                )
+                if proc.returncode == 0:
+                    return self._json(
+                        200,
+                        {
+                            "ok": True,
+                            "path": rel,
+                            "branch": OPENREVIEW_BRANCH,
+                            "repo": OPENREVIEW_REPO,
+                            "scored": scored,
+                            "via": "gh",
+                            "saved_local": saved_local,
+                        },
+                    )
+                err = (proc.stderr or proc.stdout or "gh api failed").strip()[:300]
+                return self._json(
+                    500,
+                    {
+                        "ok": False,
+                        "error": f"repo commit failed: {err}",
+                        "saved_local": saved_local,
                     },
-                }
-            ).encode("utf-8")
-            dreq = urllib.request.Request(
-                f"https://api.github.com/repos/{OPENREVIEW_REPO}/dispatches",
-                data=dispatch,
-                method="POST",
+                )
+            except Exception as exc:  # noqa: BLE001
+                return self._json(
+                    500,
+                    {
+                        "ok": False,
+                        "error": f"repo commit failed: {exc}",
+                        "saved_local": saved_local,
+                    },
+                )
+
+        # 2) Fallback when `gh` is not installed: Contents API with a token.
+        if OPENREVIEW_INGEST_TOKEN:
+            req = urllib.request.Request(
+                f"https://api.github.com/{api_path}",
+                data=json.dumps(commit_body).encode("utf-8"),
+                method="PUT",
                 headers={
                     "Accept": "application/vnd.github+json",
                     "Authorization": f"Bearer {OPENREVIEW_INGEST_TOKEN}",
@@ -637,19 +649,50 @@ class Handler(SimpleHTTPRequestHandler):
                     "User-Agent": "echo-human-eval-ingest",
                 },
             )
-            with urllib.request.urlopen(dreq, timeout=15) as resp:
-                _ = resp.read()
-        except Exception:  # noqa: BLE001
-            pass
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    _ = resp.read()
+                return self._json(
+                    200,
+                    {
+                        "ok": True,
+                        "path": rel,
+                        "branch": OPENREVIEW_BRANCH,
+                        "repo": OPENREVIEW_REPO,
+                        "scored": scored,
+                        "via": "contents_api",
+                        "saved_local": saved_local,
+                    },
+                )
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                return self._json(
+                    500,
+                    {
+                        "ok": False,
+                        "error": (
+                            f"repo commit failed: GitHub Contents API "
+                            f"{exc.code}: {err_body}"
+                        ),
+                        "saved_local": saved_local,
+                    },
+                )
+            except Exception as exc:  # noqa: BLE001
+                return self._json(
+                    500,
+                    {
+                        "ok": False,
+                        "error": f"repo commit failed: {exc}",
+                        "saved_local": saved_local,
+                    },
+                )
 
         return self._json(
-            200,
+            500,
             {
-                "ok": True,
-                "path": rel,
-                "branch": OPENREVIEW_BRANCH,
-                "repo": OPENREVIEW_REPO,
-                "scored": scored,
+                "ok": False,
+                "error": "repo commit failed: [Errno 2] No such file or directory: 'gh'",
+                "saved_local": saved_local,
             },
         )
 
