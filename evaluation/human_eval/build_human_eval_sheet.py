@@ -938,14 +938,14 @@ def rubric_html() -> str:
   <h2>Scoring rubric (read first)</h2>
   <p>Score each dimension on a <b>1–5 Likert</b> scale using the anchors below. The “case” is the <b>question text</b> (+ meeting notes / PubMed abstracts when shown)—not Zoom screenshots. Do <b>not</b> try to guess who or what wrote the answer.</p>
   <p class="meta"><b>1 vs 2 and 4 vs 5 are different.</b> Read each column separately (Poor ≠ Weak; Good ≠ Excellent). Do not treat adjacent scores as the same.</p>
-  <h3>Scale</h3>
+  <h3>Scale (each score is separate)</h3>
   <table class="rubric-table">
-    <tr><th>Score</th><th>Meaning</th></tr>
-    <tr><td><b>1</b></td><td>Poor</td></tr>
-    <tr><td><b>2</b></td><td>Weak</td></tr>
-    <tr><td><b>3</b></td><td>Acceptable / mixed</td></tr>
-    <tr><td><b>4</b></td><td>Good</td></tr>
-    <tr><td><b>5</b></td><td>Excellent</td></tr>
+    <tr><th>Score</th><th>Wording</th></tr>
+    <tr><td><b>1</b></td><td><b>Poor</b></td></tr>
+    <tr><td><b>2</b></td><td><b>Weak</b></td></tr>
+    <tr><td><b>3</b></td><td><b>Acceptable / mixed</b></td></tr>
+    <tr><td><b>4</b></td><td><b>Good</b></td></tr>
+    <tr><td><b>5</b></td><td><b>Excellent</b></td></tr>
     <tr><td><b>N/A</b></td><td>Cannot judge this dimension from the text provided</td></tr>
   </table>
   <p>Score each dimension <b>independently</b>. When unsure between two scores, pick the lower one.</p>
@@ -1026,11 +1026,19 @@ def _session_display(sess: str) -> str:
 
 
 def _rating_row(num: int, dim: str, label: str) -> str:
-    """Clickable 1–5 (+ N/A) radios for one dimension."""
+    """Clickable 1–5 (+ N/A) radios for one dimension; each score shows its own wording."""
+    labels = {
+        "1": "1 Poor",
+        "2": "2 Weak",
+        "3": "3 Acceptable",
+        "4": "4 Good",
+        "5": "5 Excellent",
+        "N/A": "N/A",
+    }
     opts = []
     for v in ("1", "2", "3", "4", "5", "N/A"):
         opts.append(
-            f'<label class="opt"><input type="radio" name="q{num}_{dim}" value="{html.escape(v)}"/> {html.escape(v)}</label>'
+            f'<label class="opt"><input type="radio" name="q{num}_{dim}" value="{html.escape(v)}"/> {html.escape(labels[v])}</label>'
         )
     return f'<div class="rate-row"><span class="rate-label">{esc(label)}</span><span class="rate-opts">{"".join(opts)}</span></div>'
 
