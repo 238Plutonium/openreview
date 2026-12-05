@@ -937,6 +937,7 @@ def rubric_html() -> str:
 <section class="card rubric" id="rubric">
   <h2>Scoring rubric (read first)</h2>
   <p>Score each dimension on a <b>1–5 Likert</b> scale using the anchors below. The “case” is the <b>question text</b> (+ meeting notes / PubMed abstracts when shown)—not Zoom screenshots. Do <b>not</b> try to guess who or what wrote the answer.</p>
+  <p class="meta"><b>1 vs 2 and 4 vs 5 are different.</b> Read each column separately (Poor ≠ Weak; Good ≠ Excellent). Do not treat adjacent scores as the same.</p>
   <h3>Scale</h3>
   <table class="rubric-table">
     <tr><th>Score</th><th>Meaning</th></tr>
@@ -1071,7 +1072,7 @@ def card_html(it: dict) -> str:
   {sess_block}
   <h3>Supporting literature</h3>
   {evid_block}
-  <h3>Bot answer</h3>
+  <h3>Answer</h3>
   <div class="a">{esc(it['answer'])}</div>
   <h3>Your scores (click one per row)</h3>
   <div class="ratings" data-item="{num}">
@@ -1097,7 +1098,7 @@ def write_html(items: list[dict], path: Path) -> None:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>ECHO-AI human evaluation ({n} questions)</title>
+<title>MOUD ECHO answer review ({n} questions)</title>
 <style>
   body {{ font-family: Georgia, "Times New Roman", serif; max-width: 920px; margin: 24px auto; padding: 0 16px 96px; line-height: 1.45; color: #111; }}
   h1 {{ font-size: 1.55rem; }}
@@ -1146,15 +1147,16 @@ def write_html(items: list[dict], path: Path) -> None:
 </style>
 </head>
 <body>
-<h1>ECHO-AI answer review ({n} questions)</h1>
+<h1>MOUD ECHO answer review ({n} questions)</h1>
 <div class="intro">
   <h2>Welcome — thank you for helping</h2>
-  <p>We are the <b>ECHO-AI research team at Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) tele-mentoring. ECHO-AI is an educational meeting assistant that answers questions during Zoom ECHO sessions (slides, recent discussion, prior sessions, and PubMed).</p>
-  <p><b>Purpose of this survey.</b> We would like your expert judgment on how good a sample of archived ECHO-AI answers are for real MOUD ECHO teaching. Your ratings help us understand answer quality on five dimensions and improve the system for facilitators and clinicians. This is educational research support—not a clinical trial, and not a request to prescribe or diagnose.</p>
-  <p>There are <b>{n} questions</b>. For each one, please read the question, any meeting notes and PubMed abstracts, then the bot’s answer. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). Your ratings are saved into our <b>openreview</b> GitHub repository. You can also download a CSV copy for your records. We are grateful for your time.</p>
+  <p>We are a research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) tele-mentoring. This survey collects expert ratings of <b>candidate answers</b> that could appear in an educational ECHO meeting (question + optional meeting notes and PubMed abstracts).</p>
+  <p><b>Purpose.</b> Please judge each answer on five quality dimensions for real MOUD ECHO teaching. Score what you see—do <b>not</b> try to guess who or what wrote the answer. This is educational research support—not a clinical trial, and not a request to prescribe or diagnose.</p>
+  <p><b>Why these {n} questions?</b> The packet is capped at <b>M≤25</b>. It mixes curated MOUD ECHO session-style items and MOUD literature-style items. Off-domain probes and items that cannot be judged from the attached text alone are excluded—so each item here is one a MOUD expert can score from the materials shown.</p>
+  <p>For each item, read the question, any meeting notes and PubMed abstracts, then the <b>Answer</b>. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). Your ratings are saved into our <b>openreview</b> GitHub repository. You can also download a CSV copy for your records. We are grateful for your time.</p>
 </div>
 <div class="howto">
-  <p><b>How to complete each item:</b> click one score per row, optionally add tags and notes. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings). This survey does not include screenshots.</p>
+  <p><b>How to complete each item:</b> click one score per row, optionally add tags and notes. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings). This survey does not include screenshots. Source is blinded in this UI.</p>
 </div>
 {rubric_html()}
 {examples_html()}
