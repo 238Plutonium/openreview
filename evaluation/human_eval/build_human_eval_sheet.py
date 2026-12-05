@@ -1150,13 +1150,13 @@ def write_html(items: list[dict], path: Path) -> None:
 <h1>MOUD ECHO answer review ({n} questions)</h1>
 <div class="intro">
   <h2>Welcome — thank you for helping</h2>
-  <p>We are a research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) tele-mentoring. This survey collects expert ratings of <b>candidate answers</b> that could appear in an educational ECHO meeting (question + optional meeting notes and PubMed abstracts).</p>
-  <p><b>Purpose.</b> Please judge each answer on five quality dimensions for real MOUD ECHO teaching. Score what you see—do <b>not</b> try to guess who or what wrote the answer. This is educational research support—not a clinical trial, and not a request to prescribe or diagnose.</p>
-  <p><b>Why these {n} questions?</b> The packet is capped at <b>M≤25</b>. It mixes curated MOUD ECHO session-style items and MOUD literature-style items. Off-domain probes and items that cannot be judged from the attached text alone are excluded—so each item here is one a MOUD expert can score from the materials shown.</p>
-  <p>For each item, read the question, any meeting notes and PubMed abstracts, then the <b>Answer</b>. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). Your ratings are saved into our <b>openreview</b> GitHub repository. You can also download a CSV copy for your records. We are grateful for your time.</p>
+  <p>We are a research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) teaching. We would be grateful for your expert ratings of short written answers that might appear in an educational ECHO meeting.</p>
+  <p>Please score each answer on five quality dimensions using the rubric below. Base your scores only on what is shown on the page, and please do not try to guess who wrote the answer. This is educational research only—not a clinical trial, and not a request to prescribe or diagnose.</p>
+  <p><b>Why these {n} questions?</b> We kept the set small so the review stays manageable. The items come from MOUD ECHO session topics and MOUD literature, and each one can be judged from the question plus any meeting notes or PubMed abstracts attached here.</p>
+  <p>For each item, read the question (and any notes or abstracts), then the <b>Answer</b>. Use the <a href="#rubric">rubric</a> (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—no name is required. You can also download a CSV copy for your records. Thank you for your time.</p>
 </div>
 <div class="howto">
-  <p><b>How to complete each item:</b> click one score per row, optionally add tags and notes. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings). This survey does not include screenshots. Source is blinded in this UI.</p>
+  <p><b>How to complete each item:</b> click one score per row; tags and notes are optional. Please score from the materials shown for that item (your MOUD expertise is welcome; there is no need to look up outside papers or recordings). This survey does not include screenshots.</p>
 </div>
 {rubric_html()}
 {examples_html()}
