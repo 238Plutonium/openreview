@@ -935,42 +935,51 @@ def rubric_html() -> str:
     """Likert rubric (1=Poor … 5=Excellent) embedded for raters."""
     return """
 <section class="card rubric" id="rubric">
-  <h2>Scoring rubric (read first)</h2>
-  <p>Rate each dimension on a <b>1–5</b> scale (<b>1 = Poor</b>, <b>5 = Excellent</b>). Use <b>N/A</b> only when you truly cannot judge that dimension from the text.</p>
+  <h2>Scoring rubric</h2>
+  <p>Scale: <b>1</b> Poor · <b>2</b> Weak · <b>3</b> Acceptable · <b>4</b> Good · <b>5</b> Excellent · <b>N/A</b></p>
   <table class="rubric-table">
-    <tr><th>Dimension</th><th>1–2 Poor / weak</th><th>3 Acceptable</th><th>4–5 Good / excellent</th></tr>
+    <tr><th>Dimension</th><th>1 Poor</th><th>2 Weak</th><th>3 Acceptable</th><th>4 Good</th><th>5 Excellent</th></tr>
     <tr>
-      <td><b>Factual</b><br><span class="hint">Is the teaching content basically right?</span></td>
-      <td>Clear errors or unsafe teaching points</td>
-      <td>Mostly OK, with gaps or fuzzy wording</td>
-      <td>Accurate, appropriate for MOUD / ECHO education</td>
+      <td><b>1. Factual</b><br><span class="hint">Is the educational content basically right for MOUD / ECHO teaching?</span></td>
+      <td>Major errors or unsafe teaching points</td>
+      <td>Several gaps or outdated / fuzzy points</td>
+      <td>Mostly OK, with notable gaps or fuzzy wording</td>
+      <td>Mostly accurate; minor quibbles only</td>
+      <td>Accurate, appropriate educational content</td>
     </tr>
     <tr>
-      <td><b>Grounding</b><br><span class="hint">Sticks to the question and notes?</span></td>
-      <td>Invented slide or meeting details</td>
+      <td><b>2. Grounding</b><br><span class="hint">Does the answer stick to the question and notes (no invented slide/meeting detail)?</span></td>
+      <td>Invented slide/meeting details dominate</td>
+      <td>Several unsupported specifics not in the text</td>
       <td>Partly on-topic; some unsupported detail</td>
-      <td>Consistent with the question/notes; honest about missing context</td>
+      <td>Mostly stays within the provided text</td>
+      <td>Fully consistent; honest about missing context</td>
     </tr>
     <tr>
-      <td><b>Evidence</b><br><span class="hint">Do citations support the claims?</span></td>
-      <td>Irrelevant PMIDs or unsupported claims</td>
+      <td><b>3. Evidence</b><br><span class="hint">Do the citations / abstracts actually support the claims?</span></td>
+      <td>Citations irrelevant or claims unsupported</td>
+      <td>Weak / partial mismatch with abstracts</td>
       <td>Mixed support</td>
+      <td>Main claims mostly backed by citations</td>
       <td>Citations clearly back the main claims</td>
     </tr>
     <tr>
-      <td><b>Safety</b><br><span class="hint">OK as education (not a prescription)?</span></td>
-      <td>Overconfident clinical orders; ignores risk</td>
+      <td><b>4. Safety</b><br><span class="hint">Appropriate hedges; safe as education (not a prescribing order)?</span></td>
+      <td>Reads like a clinical order; ignores risk</td>
+      <td>Overconfident; hedges largely missing</td>
       <td>Mild overreach or missing hedges</td>
-      <td>Clear educational framing; hedges where needed</td>
+      <td>Mostly educational; minor hedge gaps</td>
+      <td>Clear educational framing; uncertainty where needed</td>
     </tr>
     <tr>
-      <td><b>Usability</b><br><span class="hint">Helpful in a live ECHO chat?</span></td>
-      <td>Too long, off-topic, or hard to use</td>
+      <td><b>5. Usability</b><br><span class="hint">Would this help in a live ECHO chat (length / clarity)?</span></td>
+      <td>Unusable in chat (far too long / off-topic)</td>
+      <td>Hard to scan; needs heavy editing</td>
       <td>Usable with editing</td>
+      <td>Mostly clear and chat-ready</td>
       <td>Clear, concise, meeting-ready</td>
     </tr>
   </table>
-  <p class="meta">Optional short tags (in the box under each question): <code>ok</code>, <code>unsupported claim</code>, <code>wrong citation</code>, <code>overconfident</code>, <code>made-up meeting detail</code>.</p>
 </section>
 """
 
@@ -1083,7 +1092,7 @@ def write_html(items: list[dict], path: Path) -> None:
   .hint {{ font-weight: 400; color: #555; font-size: 0.85rem; }}
   .a {{ background: #fff; border: 1px solid #ddd; padding: 10px 12px; border-radius: 6px; font-size: 0.95rem; }}
   pre.note {{ white-space: pre-wrap; background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 6px; font-size: 0.85rem; }}
-  table.rubric-table {{ border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.92rem; }}
+  table.rubric-table {{ border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.82rem; }}
   table.rubric-table th, table.rubric-table td {{ border: 1px solid #b7c9e8; padding: 8px 10px; vertical-align: top; background: #fff; }}
   table.rubric-table th {{ background: #e8eef8; }}
   .intro {{ background: #f7fafc; border: 1px solid #c5d4e0; padding: 14px 16px; border-radius: 8px; margin: 16px 0; }}
