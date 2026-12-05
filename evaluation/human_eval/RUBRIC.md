@@ -16,7 +16,7 @@ Do **not** try to guess who or what wrote the answer.
 | **5** | Excellent |
 | **N/A** | Cannot judge this dimension from the text provided |
 
-Score each dimension **independently**. When unsure between two scores, pick the lower one.
+Score each dimension **independently**.
 
 ---
 

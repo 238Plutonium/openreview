@@ -44,10 +44,11 @@ Questions are labeled **Question 1 … N** in order.
 
 Full text: [`RUBRIC.md`](RUBRIC.md) (also at the top of the HTML sheet).
 
-- Scale: **1 = Poor … 5 = Excellent** (plus **N/A**)
+- Scale: **1 = Poor … 5 = Excellent** (plus **N/A** when you cannot judge that dimension from the text)
 - Dimensions: Factual · Grounding · Evidence · Safety · Usability  
 - **Factual** = content correctness; **Grounding** = stick to question/notes  
 - **Safety** = educational hedges; **Usability** = live-chat length/clarity  
+- Score each dimension **independently**  
 - Independent raters; author scores do not count toward K
 
 ## Target raters / reporting
