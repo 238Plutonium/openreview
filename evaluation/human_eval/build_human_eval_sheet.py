@@ -1149,16 +1149,13 @@ def write_html(items: list[dict], path: Path) -> None:
 <body>
 <h1>MOUD ECHO answer review ({n} questions)</h1>
 <div class="intro">
-  <h2>Human evaluation protocol — MOUD ECHO answer review</h2>
-  <p>Blind expert review of <b>candidate answers</b> for Penn State Project ECHO (MOUD) teaching.</p>
-  <p><b>Who we are.</b> A research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b>.</p>
-  <p><b>Purpose.</b> Gather independent clinician/facilitator ratings of answer quality for MOUD tele-mentoring education. This is not a clinical trial and not a prescribing tool. Raters are not told whether an answer came from a system, a human, or another model.</p>
-  <p><b>Context.</b> Each item presents the <b>question</b>, optional <b>meeting notes</b>, and <b>PubMed abstracts</b> when citations appear, then the <b>Answer</b>. There are no Zoom slide screenshots; score from the written materials only.</p>
-  <p><b>Composition.</b> This packet has <b>{n}</b> items: curated MOUD ECHO material, MOUD literature Q/A, and RTMS items. Literature items are <b>MOUD-only</b>. Every item is text-decidable from the materials shown.</p>
-  <p><b>Task.</b> Score Factual · Grounding · Evidence · Safety · Usability on a <b>1–5</b> scale (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>) using the <a href="#rubric">rubric</a> below. Tags and notes are optional. When finished, click <b>Submit scores</b> (anonymous). A CSV download is available for your records.</p>
+  <h2>Welcome — thank you for helping</h2>
+  <p>We are a research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b> on Medication for Opioid Use Disorder (MOUD) tele-mentoring.</p>
+  <p><b>Purpose of this survey.</b> We would like your expert judgment on how good a sample of candidate answers are for real MOUD ECHO teaching. Your ratings help us understand answer quality on five dimensions. This is educational research support—not a clinical trial, and not a request to prescribe or diagnose. Please score what you see; do not try to guess who wrote each answer.</p>
+  <p>There are <b>{n} questions</b>. For each one, please read the question, any meeting notes and PubMed abstracts, then the <b>Answer</b>. Use the <a href="#rubric">rubric</a> below (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>). When you finish, click <b>Submit scores</b>—this survey is anonymous (no name required). You can also download a CSV copy for your records. We are grateful for your time.</p>
 </div>
 <div class="howto">
-  <p><b>Per item:</b> click one score per row. Score using only the question plus any meeting notes / PubMed abstracts shown (MOUD expertise is fine; do not look up outside papers or prior recordings).</p>
+  <p><b>How to complete each item:</b> click one score per row, optionally add tags and notes. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings). This survey does not include screenshots.</p>
 </div>
 {rubric_html()}
 {examples_html()}
