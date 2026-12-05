@@ -1149,14 +1149,16 @@ def write_html(items: list[dict], path: Path) -> None:
 <body>
 <h1>MOUD ECHO answer review ({n} questions)</h1>
 <div class="intro">
-  <h2>Welcome — thank you for helping</h2>
-  <p><b>Who we are.</b> A research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b>. This is a blind expert review of <b>candidate answers</b> for Project ECHO (MOUD) teaching.</p>
-  <p><b>Purpose.</b> Gather independent clinician/facilitator ratings of answer quality for MOUD tele-mentoring education. This is not a clinical trial and not a prescribing tool. Please do <b>not</b> try to guess whether an answer came from a system, a human, or another model.</p>
-  <p><b>Why these {n} questions?</b> Composition (ceiling <b>M=25</b>): curated MOUD ECHO packet + MOUD literature Q/A + adequate RTMS items. Literature items are <b>MOUD-only</b>. Off-domain, disclosures, prior-session-without-notes, and vague slide/summary probes are excluded. Items are kept only if a MOUD expert can decide from the attached text alone.</p>
-  <p><b>What you see (per item):</b> the <b>question</b>; optional <b>meeting notes</b>; <b>PubMed abstracts</b> when citations appear; then the <b>Answer</b> (source blinded). Score Factual · Grounding · Evidence · Safety · Usability (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>) with the <a href="#rubric">rubric</a> below. Optional tags and notes. <b>No Zoom slide screenshots</b>—score from the written materials only. When you finish, click <b>Submit scores</b> (anonymous; no name required). You can also download a CSV copy for your records.</p>
+  <h2>Human evaluation protocol — MOUD ECHO answer review</h2>
+  <p>Blind expert review of <b>candidate answers</b> for Penn State Project ECHO (MOUD) teaching.</p>
+  <p><b>Who we are.</b> A research team at <b>Penn State</b>, working with <b>Penn State Project ECHO</b>.</p>
+  <p><b>Purpose.</b> Gather independent clinician/facilitator ratings of answer quality for MOUD tele-mentoring education. This is not a clinical trial and not a prescribing tool. Raters are not told whether an answer came from a system, a human, or another model.</p>
+  <p><b>Context.</b> Each item presents the <b>question</b>, optional <b>meeting notes</b>, and <b>PubMed abstracts</b> when citations appear, then the <b>Answer</b>. There are no Zoom slide screenshots; score from the written materials only.</p>
+  <p><b>Composition.</b> This packet has <b>{n}</b> items: curated MOUD ECHO material, MOUD literature Q/A, and RTMS items. Literature items are <b>MOUD-only</b>. Every item is text-decidable from the materials shown.</p>
+  <p><b>Task.</b> Score Factual · Grounding · Evidence · Safety · Usability on a <b>1–5</b> scale (<b>1 = Poor … 5 = Excellent</b>, or <b>N/A</b>) using the <a href="#rubric">rubric</a> below. Tags and notes are optional. When finished, click <b>Submit scores</b> (anonymous). A CSV download is available for your records.</p>
 </div>
 <div class="howto">
-  <p><b>How to complete each item:</b> click one score per row; tags and notes are optional. Score using <b>only</b> the question plus any meeting notes / PubMed abstracts shown for that item (your MOUD expertise is fine; do not look up outside papers or prior recordings).</p>
+  <p><b>Per item:</b> click one score per row. Score using only the question plus any meeting notes / PubMed abstracts shown (MOUD expertise is fine; do not look up outside papers or prior recordings).</p>
 </div>
 {rubric_html()}
 {examples_html()}

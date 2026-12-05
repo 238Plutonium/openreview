@@ -4,15 +4,9 @@ Blind expert review of **candidate answers** for Penn State Project ECHO (MOUD) 
 
 **Who we are.** A research team at Penn State, working with Penn State Project ECHO.
 
-**Purpose.** Gather independent clinician/facilitator ratings of answer quality for MOUD tele-mentoring education. This is not a clinical trial and not a prescribing tool. Raters should **not** be told whether an answer came from a system, a human, or another model.
+**Purpose.** Gather independent clinician/facilitator ratings of answer quality for MOUD tele-mentoring education. This is not a clinical trial and not a prescribing tool. Raters are not told whether an answer came from a system, a human, or another model.
 
-- Raters see the **question**, optional **meeting notes**, and **PubMed abstracts** when citations appear
-- Raters score Likert dimensions in the annotation page
-- **No Zoom slide screenshots** in the grading UI — score from the written materials only
-
-## Why text-only context?
-
-Slide/screen questions name the topic in the question itself. Raters judge whether the answer fits that wording and any meeting notes provided. Screenshots are not part of this survey.
+**Context.** Raters see the **question**, optional **meeting notes**, and **PubMed abstracts** when citations appear. They score Likert dimensions on the annotation page. There are no Zoom slide screenshots; scoring uses the written materials only. Slide/screen topics are named in the question text itself.
 
 ## Packet
 
@@ -27,7 +21,7 @@ Slide/screen questions name the topic in the question itself. Raters judge wheth
 | `context/qa_*/session_excerpt.txt` | Meeting summary/transcript excerpt (when available) |
 | `context/qa_*/retrieved_evidence.txt` | Cited PMID abstracts (when available) |
 
-**Composition (ceiling M=25):** curated MOUD ECHO packet + **generated MOUD literature** Q/A (local model + real PubMed abstracts) + adequate RTMS items. Literature items are **MOUD-only**. Off-domain, disclosures, prior-session-without-notes, and vague slide/summary probes are excluded. Items are kept only if a MOUD expert can decide from the attached text alone.
+**Composition (ceiling M=25).** Curated MOUD ECHO packet, MOUD literature Q/A (with real PubMed abstracts), and RTMS items. Literature items are **MOUD-only**. Every item is text-decidable by a MOUD expert from the attached materials.
 
 ## What raters see (per item)
 
