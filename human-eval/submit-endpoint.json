@@ -1,0 +1,5 @@
+{
+  "provider": "ngrok",
+  "url": "https://chive-shrouded-gag.ngrok-free.dev/api/human-eval",
+  "note": "Form posts JSON {rater, scored, csv} to the reserved ngrok website ingest; server commits into evaluation/human_eval/submissions/. CSV download remains as backup."
+}
