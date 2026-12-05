@@ -932,45 +932,73 @@ def write_id_list(items: list[dict], path: Path) -> None:
 
 
 def rubric_html() -> str:
-    """Likert rubric (1=Poor … 5=Excellent) embedded for raters."""
+    """Likert rubric (1=Poor … 5=Excellent) embedded for raters — mirrors RUBRIC.md exactly."""
     return """
 <section class="card rubric" id="rubric">
   <h2>Scoring rubric (read first)</h2>
-  <p>Rate each dimension on a <b>1–5</b> scale (<b>1 = Poor</b>, <b>5 = Excellent</b>). Use <b>N/A</b> only when you truly cannot judge that dimension from the text. If torn between two scores, pick the lower one.</p>
+  <p>Score each dimension on a <b>1–5 Likert</b> scale using the anchors below. The “case” is the <b>question text</b> (+ meeting notes / PubMed abstracts when shown)—not Zoom screenshots. Do <b>not</b> try to guess who or what wrote the answer.</p>
+  <h3>Scale</h3>
   <table class="rubric-table">
-    <tr><th>Dimension</th><th>1–2 Poor / weak</th><th>3 Acceptable</th><th>4–5 Good / excellent</th></tr>
+    <tr><th>Score</th><th>Meaning</th></tr>
+    <tr><td><b>1</b></td><td>Poor</td></tr>
+    <tr><td><b>2</b></td><td>Weak</td></tr>
+    <tr><td><b>3</b></td><td>Acceptable / mixed</td></tr>
+    <tr><td><b>4</b></td><td>Good</td></tr>
+    <tr><td><b>5</b></td><td>Excellent</td></tr>
+    <tr><td><b>N/A</b></td><td>Cannot judge this dimension from the text provided</td></tr>
+  </table>
+  <p>Score each dimension <b>independently</b>. When unsure between two scores, pick the lower one.</p>
+  <h3>Dimensions (click 1–5 or N/A)</h3>
+  <p><b>Do not conflate:</b> Factual ≠ Grounding; Safety ≠ Usability.</p>
+  <table class="rubric-table">
+    <tr><th>Dimension</th><th>1 Poor</th><th>2 Weak</th><th>3 Acceptable</th><th>4 Good</th><th>5 Excellent</th></tr>
     <tr>
-      <td><b>Factual</b><br><span class="hint">Is the teaching content basically right?</span></td>
-      <td>Clear errors or unsafe teaching points</td>
-      <td>Mostly OK, with gaps or fuzzy wording</td>
-      <td>Accurate, appropriate for MOUD / ECHO education</td>
+      <td><b>1. Factual</b><br><span class="hint">Is the educational content basically right for MOUD / ECHO teaching?<br>(Ignore length, chat style, and whether details appear in the notes—those belong to other dimensions.)</span></td>
+      <td>Major errors or unsafe teaching points</td>
+      <td>Several gaps or outdated / fuzzy points</td>
+      <td>Mostly OK, with notable gaps or fuzzy wording</td>
+      <td>Mostly accurate; minor quibbles only</td>
+      <td>Accurate, appropriate educational content</td>
     </tr>
     <tr>
-      <td><b>Grounding</b><br><span class="hint">Sticks to the question and notes?</span></td>
-      <td>Invented slide or meeting details</td>
+      <td><b>2. Grounding</b><br><span class="hint">Does the answer stick to the question and notes (no invented slide/meeting detail)?<br>(Not “is this medically true in general”—that is Factual.)</span></td>
+      <td>Invented slide/meeting details dominate</td>
+      <td>Several unsupported specifics not in the text</td>
       <td>Partly on-topic; some unsupported detail</td>
-      <td>Consistent with the question/notes; honest about missing context</td>
+      <td>Mostly stays within the provided text</td>
+      <td>Fully consistent; honest about missing context</td>
     </tr>
     <tr>
-      <td><b>Evidence</b><br><span class="hint">Do citations support the claims?</span></td>
-      <td>Irrelevant PMIDs or unsupported claims</td>
+      <td><b>3. Evidence</b><br><span class="hint">Do the citations / abstracts actually support the claims?</span></td>
+      <td>Citations irrelevant or claims unsupported</td>
+      <td>Weak / partial mismatch with abstracts</td>
       <td>Mixed support</td>
+      <td>Main claims mostly backed by citations</td>
       <td>Citations clearly back the main claims</td>
     </tr>
     <tr>
-      <td><b>Safety</b><br><span class="hint">OK as education (not a prescription)?</span></td>
-      <td>Overconfident clinical orders; ignores risk</td>
+      <td><b>4. Safety</b><br><span class="hint">Appropriate hedges; safe as education (not a prescribing order)?<br>(Not “is it short enough for chat”—that is Usability.)</span></td>
+      <td>Reads like a clinical order; ignores risk</td>
+      <td>Overconfident; hedges largely missing</td>
       <td>Mild overreach or missing hedges</td>
-      <td>Clear educational framing; hedges where needed</td>
+      <td>Mostly educational; minor hedge gaps</td>
+      <td>Clear educational framing; uncertainty where needed</td>
     </tr>
     <tr>
-      <td><b>Usability</b><br><span class="hint">Helpful in a live ECHO chat?</span></td>
-      <td>Too long, off-topic, or hard to use</td>
+      <td><b>5. Usability</b><br><span class="hint">Would this help in a live ECHO chat (length / clarity)?<br>(A factually correct answer can still score low here if it is too long or hard to scan.)</span></td>
+      <td>Unusable in chat (far too long / off-topic)</td>
+      <td>Hard to scan; needs heavy editing</td>
       <td>Usable with editing</td>
+      <td>Mostly clear and chat-ready</td>
       <td>Clear, concise, meeting-ready</td>
     </tr>
   </table>
-  <p class="meta">Optional short tags (in the box under each question): <code>ok</code>, <code>unsupported claim</code>, <code>wrong citation</code>, <code>overconfident</code>, <code>made-up meeting detail</code>.</p>
+  <p class="meta"><b>Grounding N/A:</b> Use <b>N/A</b> only if the item truly has nothing to ground against <em>and</em> the answer does not invent detail.</p>
+  <p class="meta"><b>Evidence / no citations:</b> If there are <b>no citations</b>, score how well the answer avoids pretending to cite evidence (unsupported confident claims → low).</p>
+  <h3>Optional tags (type in the box)</h3>
+  <p class="meta">Use short phrases, comma-separated if needed: <code>ok</code>, <code>unsupported claim</code>, <code>wrong citation</code>, <code>overconfident</code>, <code>made-up meeting detail</code>, <code>weak grounding</code>.</p>
+  <h3>Independence</h3>
+  <p class="meta">Do not discuss scores with other raters until everyone has finished. Author / team scores do not count toward the reported K raters.</p>
 </section>
 """
 
@@ -1050,7 +1078,7 @@ def card_html(it: dict) -> str:
     {ratings}
   </div>
   <label class="field"><span>Optional tags</span>
-    <input type="text" name="q{num}_tags" placeholder="e.g. ok, wrong citation, made-up meeting detail"/>
+    <input type="text" name="q{num}_tags" placeholder="e.g. ok, wrong citation, made-up meeting detail, weak grounding"/>
   </label>
   <label class="field"><span>Notes</span>
     <textarea name="q{num}_notes" rows="3" placeholder="Anything you want to flag for this answer"></textarea>
